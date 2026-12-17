@@ -1,4 +1,5 @@
-using System;
+ï»¿using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
@@ -7,72 +8,127 @@ using UnityEngine.InputSystem;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// ¾ÆÀÌÀÛ ½ºÅ¸ÀÏ 2D ´øÀü »ı¼º±â.
-///  1) Áß¾Ó¿¡¼­ ½ÃÀÛÇØ BFS(Å¥) ¹æ½ÄÀ¸·Î ¹æÀ» È®ÀåÇÑ´Ù.
-///     - ÀÌ¹Ì ¹æÀÌ ÀÖ´Â Ä­Àº °Ç³Ê¶Ü
-///     - »õ Ä­ÀÇ ÀÌ¿ô ¹æÀÌ 2°³ ÀÌ»óÀÌ¸é °Ç³Ê¶Ü (°í¸® ¹æÁö)
-///     - È®·ü(±âº» 50%)·Î È®Àå °Ç³Ê¶Ü ¡æ ºÒ±ÔÄ¢ÇÑ ¸ğ¾ç
-///  2) ¸·´Ù¸¥ ¹æ(ÀÌ¿ô 1°³) Áß ½ÃÀÛÁ¡¿¡¼­ °¡Àå ¸Õ °÷ = º¸½º¹æ, ³ª¸ÓÁö ¸·´Ù¸¥ ¹æ = Æ¯¼ö¹æ
-///  3) ÀÏ¹İ¹æÀº ÇÁ¸®ÆÕ Ç®¿¡¼­ "¾ÆÁ÷ ¾È ³ª¿Â °Í" À§ÁÖ·Î »Ì´Â´Ù (´Ù ³ª¿À¸é Ç® ¸®¼Â)
-///  4) ÀÌ¿ôÇÑ ¹æÀÌ ÀÖ´Â ¹æÇâÀÇ ¹®¸¸ ¿¬´Ù
+/// ì•„ì´ì‘ ìŠ¤íƒ€ì¼ 2D ë˜ì „ ìƒì„±ê¸°.
+///  1) ì¤‘ì•™ì—ì„œ ì‹œì‘í•´ BFS(í) ë°©ì‹ìœ¼ë¡œ ë°©ì„ í™•ì¥í•œë‹¤.
+///     - ì´ë¯¸ ë°©ì´ ìˆëŠ” ì¹¸ì€ ê±´ë„ˆëœ€
+///     - ìƒˆ ì¹¸ì˜ ì´ì›ƒ ë°©ì´ 2ê°œ ì´ìƒì´ë©´ ê±´ë„ˆëœ€ (ê³ ë¦¬ ë°©ì§€)
+///     - í™•ë¥ (ê¸°ë³¸ 50%)ë¡œ í™•ì¥ ê±´ë„ˆëœ€ â†’ ë¶ˆê·œì¹™í•œ ëª¨ì–‘
+///  2) íŠ¹ìˆ˜ë°© ë°°ì¹˜ ê·œì¹™
+///     - ë³´ìŠ¤ë°©   : ë§‰ë‹¤ë¥¸ ë°© ì¤‘ ì‹œì‘ì ì—ì„œ ê°€ì¥ ë¨¼ ê³³
+///     - íœ´ì‹ë°©   : ì‹œì‘ë°© â†’ ë³´ìŠ¤ë°© ìµœë‹¨ ê²½ë¡œ(ë©”ì¸ ê²½ë¡œ)ì˜ ì¤‘ê°„ì¯¤ì— 1ê°œ
+///     - ë³´ë¬¼ë°©   : ìŠ¤í…Œì´ì§€ë‹¹ 1ê°œ, ë§‰ë‹¤ë¥¸ ë°© ì¤‘ ë³´ìŠ¤ë°©ì—ì„œ ê°€ì¥ ë¨¼ ê³³
+///     - ì—˜ë¦¬íŠ¸ë°© : 2ê°œ(ê¸°ë³¸), ë©”ì¸ ê²½ë¡œì—ëŠ” ë†“ì§€ ì•ŠìŒ (ê³ê°€ì§€ì—ë§Œ ë°°ì¹˜)
+///     - ê¸°íƒ€ íŠ¹ìˆ˜ë°©(ìƒì  ë“±): ë‚¨ì€ ë§‰ë‹¤ë¥¸ ë°©ì— ëœë¤ ë°°ì¹˜
+///       ê°™ì€ ì¢…ë¥˜ê°€ ì—¬ëŸ¬ ê°œë©´ ì„œë¡œ Same Special Min Distance(ë°© ì¹¸ ìˆ˜, ê±¸ì–´ì„œ) ì´ìƒ ë–¨ì–´ëœ¨ë¦°ë‹¤
+///  3) ì¼ë°˜ë°©ì€ í”„ë¦¬íŒ¹ í’€ì—ì„œ "ì•„ì§ ì•ˆ ë‚˜ì˜¨ ê²ƒ" ìœ„ì£¼ë¡œ ë½‘ëŠ”ë‹¤ (ë‹¤ ë‚˜ì˜¤ë©´ í’€ ë¦¬ì…‹)
+///  4) ì´ì›ƒí•œ ë°©ì´ ìˆëŠ” ë°©í–¥ì˜ ë¬¸ë§Œ ì—°ë‹¤
+///  5) ìŠ¤í…Œì´ì§€ (GameManager.Stage)
+///     - 1ìŠ¤í…Œì´ì§€: ì•„ë˜ í”„ë¦¬íŒ¹ ì„¤ì • ê·¸ëŒ€ë¡œ
+///     - 2ìŠ¤í…Œì´ì§€ë¶€í„°: ê°™ì€ í”„ë¦¬íŒ¹ì„ ì“°ë˜ ì¼ë°˜/ì—˜ë¦¬íŠ¸/ë³´ìŠ¤ë°©ì˜ ë‚´ìš©(RoomData)ì„ Stage Catalog ì˜ ê²ƒìœ¼ë¡œ ë°”ê¾¼ë‹¤
+///     - ë³´ìŠ¤ë¥¼ ì¡ìœ¼ë©´ ë³´ìŠ¤ë°©ì— í¬íƒˆ â†’ ë“¤ì–´ê°€ë©´ ë‹¤ìŒ ìŠ¤í…Œì´ì§€ ë˜ì „ì„ ìƒˆë¡œ ë§Œë“ ë‹¤ (ì²´ë ¥Â·ë±Â·ê³¨ë“œÂ·ìœ ë¬¼ ìœ ì§€)
 /// </summary>
 public class DungeonGenerator2D : MonoBehaviour
 {
     [Serializable]
     public struct SpecialRoom
     {
-        public string label;        // ÀÎ½ºÆåÅÍ ±¸ºĞ¿ë (»óÁ¡, º¸³Ê½º, Èú¸µ ...)
+        public string label;        // ì¸ìŠ¤í™í„° êµ¬ë¶„ìš© (ìƒì , ë³´ë„ˆìŠ¤, íë§ ...)
         public DungeonRoom prefab;
-        [Min(1)] public int count;  // ¸î °³ ¸¸µéÁö (¸·´Ù¸¥ ¹æ¿¡ ¹èÄ¡µÊ)
+        [Min(1)] public int count;  // ëª‡ ê°œ ë§Œë“¤ì§€ (ë§‰ë‹¤ë¥¸ ë°©ì— ë°°ì¹˜ë¨)
     }
 
-    [Header("±×¸®µå")]
+    [Header("ê·¸ë¦¬ë“œ")]
     [SerializeField] private int _gridX = 9;
     [SerializeField] private int _gridY = 9;
 
-    [Header("»ı¼º ¼³Á¤")]
-    [SerializeField] private int _roomCount = 12;               // ½ÃÀÛ¹æ/º¸½º¹æ/Æ¯¼ö¹æ Æ÷ÇÔ ÃÑ ¹æ °³¼ö
+    [Header("ìƒì„± ì„¤ì •")]
+    [SerializeField] private int _roomCount = 24;               // ì‹œì‘ë°©/ë³´ìŠ¤ë°©/íŠ¹ìˆ˜ë°© í¬í•¨ ì´ ë°© ê°œìˆ˜
     [Range(0f, 1f)]
-    [SerializeField] private float _expandChance = 0.5f;        // ÀÌ¿ô Ä­¿¡ ¹æÀ» ¸¸µé È®·ü (¾ÆÀÌÀÛ: 50%)
-    [SerializeField] private int _maxTryCount = 2000;           // ÇÑ ¹øÀÇ ½Ãµµ ¾È¿¡¼­ÀÇ ¹İº¹ »óÇÑ
-    [SerializeField] private int _maxRegenerateCount = 50;      // ½ÇÆĞ ½Ã Ã³À½ºÎÅÍ ´Ù½Ã ¸¸µé ÃÖ´ë È½¼ö
-    [Tooltip("ÄÑ¸é ¹æ ÇÁ¸®ÆÕÀÇ ½ÇÁ¦ Å©±â(Scale Æ÷ÇÔ) + Room Gap À¸·Î °£°İÀ» ÀÚµ¿ °è»êÇÑ´Ù")]
+    [SerializeField] private float _expandChance = 0.5f;        // ì´ì›ƒ ì¹¸ì— ë°©ì„ ë§Œë“¤ í™•ë¥  (ì•„ì´ì‘: 50%)
+    [SerializeField] private int _maxTryCount = 2000;           // í•œ ë²ˆì˜ ì‹œë„ ì•ˆì—ì„œì˜ ë°˜ë³µ ìƒí•œ
+    [SerializeField] private int _maxRegenerateCount = 50;      // ì‹¤íŒ¨ ì‹œ ì²˜ìŒë¶€í„° ë‹¤ì‹œ ë§Œë“¤ ìµœëŒ€ íšŸìˆ˜
+    [Tooltip("ì¼œë©´ ë°© í”„ë¦¬íŒ¹ì˜ ì‹¤ì œ í¬ê¸°(Scale í¬í•¨) + Room Gap ìœ¼ë¡œ ê°„ê²©ì„ ìë™ ê³„ì‚°í•œë‹¤")]
     [SerializeField] private bool _autoSpacing = true;
-    [Tooltip("¹æ°ú ¹æ »çÀÌ ¿©¹é (Å¸ÀÏ Ä­ ¼ö ´ÜÀ§). ¿· ¹æÀÌ Ä«¸Ş¶ó¿¡ °É¸®¸é °ªÀ» Å°¿ì¼¼¿ä")]
+    [Tooltip("ë°©ê³¼ ë°© ì‚¬ì´ ì—¬ë°± (íƒ€ì¼ ì¹¸ ìˆ˜ ë‹¨ìœ„). ì˜† ë°©ì´ ì¹´ë©”ë¼ì— ê±¸ë¦¬ë©´ ê°’ì„ í‚¤ìš°ì„¸ìš”")]
     [SerializeField] private Vector2 _roomGapCells = new Vector2(10f, 8f);
-    [SerializeField] private Vector2 _roomSpacing = new Vector2(20f, 12f); // ¼öµ¿ °£°İ (ÀÚµ¿ °£°İÀÌ ²¨Á® ÀÖÀ» ¶§)
+    [SerializeField] private Vector2 _roomSpacing = new Vector2(20f, 12f); // ìˆ˜ë™ ê°„ê²© (ìë™ ê°„ê²©ì´ êº¼ì ¸ ìˆì„ ë•Œ)
 
-    [Header("µğ¹ö±×")]
-    [Tooltip("¾À ºä¿¡ ¸ÊÀÌ »ı¼ºµÉ ¼ö ÀÖ´Â ¹üÀ§¸¦ ¼±À¸·Î Ç¥½Ã")]
+    [Header("ë””ë²„ê·¸")]
+    [Tooltip("ì”¬ ë·°ì— ë§µì´ ìƒì„±ë  ìˆ˜ ìˆëŠ” ë²”ìœ„ë¥¼ ì„ ìœ¼ë¡œ í‘œì‹œ")]
     [SerializeField] private bool _drawBounds = true;
 
-    [Header("ÇÁ¸®ÆÕ")]
+    [Header("í”„ë¦¬íŒ¹")]
     [SerializeField] private DungeonRoom _startRoomPrefab;
     [SerializeField] private DungeonRoom _bossRoomPrefab;
+    [Tooltip("ì‹œì‘ë°©~ë³´ìŠ¤ë°© ë©”ì¸ ê²½ë¡œ ì¤‘ê°„ì— 1ê°œ ë°°ì¹˜")]
+    [SerializeField] private DungeonRoom _restRoomPrefab;
+    [Tooltip("ìŠ¤í…Œì´ì§€ë‹¹ 1ê°œ. ë§‰ë‹¤ë¥¸ ë°© ì¤‘ ë³´ìŠ¤ë°©ì—ì„œ ê°€ì¥ ë¨¼ ê³³ì— ë°°ì¹˜")]
+    [SerializeField] private DungeonRoom _treasureRoomPrefab;
+    [Tooltip("ì—˜ë¦¬íŠ¸ ë°© í”„ë¦¬íŒ¹ë“¤. ë©”ì¸ ê²½ë¡œ(ì‹œì‘ë°©â†’ë³´ìŠ¤ë°©)ì—ëŠ” ë°°ì¹˜ë˜ì§€ ì•ŠëŠ”ë‹¤")]
+    [SerializeField] private List<DungeonRoom> _eliteRoomPrefabs = new List<DungeonRoom>();
+    [Min(0)][SerializeField] private int _eliteRoomCount = 2;
+    [Tooltip("ì—˜ë¦¬íŠ¸ ë°©ì€ ì‹œì‘ë°©ì—ì„œ ìµœì†Œ ì´ ê±°ë¦¬(ë°© ì¹¸ ìˆ˜) ì´ìƒ ë–¨ì–´ì§„ ê³³ì—ë§Œ ë†“ëŠ”ë‹¤")]
+    [Min(1)][SerializeField] private int _eliteMinDistanceFromStart = 2;
+    [Tooltip("ê¸°íƒ€ íŠ¹ìˆ˜ë°© (ìƒì  ë“±). ë‚¨ì€ ë§‰ë‹¤ë¥¸ ë°©ì— ëœë¤ ë°°ì¹˜")]
     [SerializeField] private List<SpecialRoom> _specialRooms = new List<SpecialRoom>();
-    [Tooltip("ÀÏ¹İ ¹æ ÇÁ¸®ÆÕµé. ¾È ³ª¿Â ÇÁ¸®ÆÕ À§ÁÖ·Î ¼±ÅÃµÊ")]
+    [Tooltip("ê°™ì€ ì¢…ë¥˜ íŠ¹ìˆ˜ë°©(ì˜ˆ: ìƒì  2ê°œ)ë¼ë¦¬ ìµœì†Œ ì´ë§Œí¼ ë–¨ì–´ëœ¨ë¦°ë‹¤ (ê±¸ì–´ì„œ ì§€ë‚˜ê°€ëŠ” ë°© ì¹¸ ìˆ˜)")]
+    [Min(0)][SerializeField] private int _sameSpecialMinDistance = 5;
+    [Tooltip("ì¼ë°˜ ë°© í”„ë¦¬íŒ¹ë“¤. ì•ˆ ë‚˜ì˜¨ í”„ë¦¬íŒ¹ ìœ„ì£¼ë¡œ ì„ íƒë¨")]
     [SerializeField] private List<DungeonRoom> _normalRoomPrefabs = new List<DungeonRoom>();
 
-    [Header("ÇÃ·¹ÀÌ¾î")]
-    [Tooltip("´øÀü »ı¼º ÈÄ ½ÃÀÛ¹æ Áß¾Ó¿¡ ¹èÄ¡ÇÒ ÇÃ·¹ÀÌ¾î")]
+    [Header("ìŠ¤í…Œì´ì§€")]
+    [Tooltip("2ìŠ¤í…Œì´ì§€ë¶€í„° ì“¸ ë°© ë‚´ìš© ëª©ë¡. ë¹„ì›Œë‘ë©´ Resources/GreedDungeon/StageRoomCatalog ë¥¼ ì“´ë‹¤")]
+    [SerializeField] private StageRoomCatalog _stageCatalog;
+    [Tooltip("ë‹¤ìŒ ìŠ¤í…Œì´ì§€ ë˜ì „ì„ ë§Œë“¤ê¸° ì „ ê¸°ë‹¤ë¦¬ëŠ” ì‹œê°„ (ì´ˆ)")]
+    [Min(0f)][SerializeField] private float _stageTransitionDelay = 0.4f;
+
+    [Header("ë°© ê·¸ë˜í”½")]
+    [Tooltip("ë°”ë‹¥/ë²½/ë¬¸ ê·¸ë˜í”½. ë¹„ìš°ë©´ ê°™ì€ ì˜¤ë¸Œì íŠ¸ì˜ RoomSkin ì„ ìë™ìœ¼ë¡œ ì°¾ëŠ”ë‹¤")]
+    [SerializeField] private RoomSkin _roomSkin;
+
+    [Header("í”Œë ˆì´ì–´")]
+    [Tooltip("ë˜ì „ ìƒì„± í›„ ì‹œì‘ë°© ì¤‘ì•™ì— ë°°ì¹˜í•  í”Œë ˆì´ì–´")]
     [SerializeField] private GridPlayer _player;
 
-    // ºÏ(+y) ³²(-y) µ¿(+x) ¼­(-x)
+    // ë¶(+y) ë‚¨(-y) ë™(+x) ì„œ(-x)
     private static readonly Vector2Int[] Directions =
     {
         Vector2Int.up, Vector2Int.down, Vector2Int.right, Vector2Int.left
     };
 
-    /// <summary>´øÀü »ı¼º°ú ÇÃ·¹ÀÌ¾î ¹èÄ¡°¡ ³¡³µÀ» ¶§ (ÀÎÀÚ: ½ÃÀÛ¹æ)</summary>
+    /// <summary>ë˜ì „ ìƒì„±ê³¼ í”Œë ˆì´ì–´ ë°°ì¹˜ê°€ ëë‚¬ì„ ë•Œ (ì¸ì: ì‹œì‘ë°©)</summary>
     public event Action<DungeonRoom> Generated;
 
     private bool[,] _map;
-    private int[,] _distance;                       // ½ÃÀÛÁ¡À¸·ÎºÎÅÍÀÇ °Å¸®
+    private int[,] _distance;                       // ì‹œì‘ì ìœ¼ë¡œë¶€í„°ì˜ ê±°ë¦¬
+    private Vector2Int[,] _parent;                  // BFS ë¶€ëª¨ (ë©”ì¸ ê²½ë¡œ ë³µì›ìš©)
     private DungeonRoom[,] _rooms;
     private List<Vector2Int> _placed;
-    private Dictionary<Vector2Int, DungeonRoom> _specialAssign;  // Æ¯¼ö¹æ(º¸½º Æ÷ÇÔ) ¹èÁ¤ °á°ú
+    private Dictionary<Vector2Int, DungeonRoom> _specialAssign;  // íŠ¹ìˆ˜ë°©(ë³´ìŠ¤ í¬í•¨) ë°°ì • ê²°ê³¼
     private readonly List<GameObject> _spawned = new List<GameObject>();
     private readonly List<DungeonRoom> _unusedPool = new List<DungeonRoom>();
+
+    // ìŠ¤í…Œì´ì§€
+    private DungeonRoom _bossRoom;
+    private StagePortal _portal;
+    private Coroutine _stageRoutine;
+    private readonly List<RoomData> _unusedNormalData = new List<RoomData>();
+
+    /// <summary>ì´ë²ˆì— ë§Œë“  ë˜ì „ì˜ ë³´ìŠ¤ë°©</summary>
+    public DungeonRoom BossRoom => _bossRoom;
+
+    /// <summary>ì´ë²ˆ ë˜ì „ì„ ë§Œë“  ë‚œìˆ˜ ì”¨ì•— (ì„¸ì´ë¸Œ: ê°™ì€ ì”¨ì•—ì´ë©´ ê°™ì€ ì§€ë„ê°€ ë‚˜ì˜¨ë‹¤)</summary>
+    public int Seed { get; private set; }
+
+    /// <summary>ë§Œë“¤ì–´ì§„ ëª¨ë“  ë°©</summary>
+    public IEnumerable<DungeonRoom> AllRooms
+    {
+        get
+        {
+            if (_rooms == null) yield break;
+            foreach (DungeonRoom r in _rooms) if (r != null) yield return r;
+        }
+    }
 
     private Vector2Int StartCell => new Vector2Int(_gridX / 2, _gridY / 2);
 
@@ -80,8 +136,9 @@ public class DungeonGenerator2D : MonoBehaviour
     {
         get
         {
-            int total = 1; // º¸½º
-            foreach (var s in _specialRooms) total += Mathf.Max(1, s.count);
+            int total = 1; // ë³´ìŠ¤
+            if (_treasureRoomPrefab != null) total += 1; // ë³´ë¬¼
+            foreach (var s in _specialRooms) if (s.prefab != null) total += Mathf.Max(1, s.count);
             return total;
         }
     }
@@ -90,8 +147,23 @@ public class DungeonGenerator2D : MonoBehaviour
     {
         _gridX = Mathf.Max(1, _gridX);
         _gridY = Mathf.Max(1, _gridY);
-        // ½ÃÀÛ¹æ + Æ¯¼ö¹æµé + (ÀÏ¹İ¹æ ÃÖ¼Ò 0)
+        // ì‹œì‘ë°© + íŠ¹ìˆ˜ë°©ë“¤ + (ì¼ë°˜ë°© ìµœì†Œ 0)
         _roomCount = Mathf.Clamp(_roomCount, 1, _gridX * _gridY);
+    }
+
+    private void OnEnable()
+    {
+        GameManager gm = GameManager.Instance;
+        if (gm == null) return;
+        gm.StageCleared += OnStageCleared;
+        gm.StageStarted += OnStageStarted;
+    }
+
+    private void OnDisable()
+    {
+        if (!GameManager.HasInstance) return;
+        GameManager.Instance.StageCleared -= OnStageCleared;
+        GameManager.Instance.StageStarted -= OnStageStarted;
     }
 
     private void Start()
@@ -99,7 +171,7 @@ public class DungeonGenerator2D : MonoBehaviour
         Generate();
     }
 
-    // ¸ÊÀÌ »ı¼ºµÉ ¼ö ÀÖ´Â ¹üÀ§(Grid X x Grid Y)¸¦ ¾À ºä¿¡ Ç¥½Ã
+    // ë§µì´ ìƒì„±ë  ìˆ˜ ìˆëŠ” ë²”ìœ„(Grid X x Grid Y)ë¥¼ ì”¬ ë·°ì— í‘œì‹œ
     private void OnDrawGizmos()
     {
         if (!_drawBounds) return;
@@ -107,7 +179,7 @@ public class DungeonGenerator2D : MonoBehaviour
         Vector2 sp = GetSpacing();
         Gizmos.matrix = transform.localToWorldMatrix;
 
-        // Ä­¸¶´Ù ¹æÀÌ µé¾î°¥ ÀÚ¸® (¿¶Àº Ã»·Ï)
+        // ì¹¸ë§ˆë‹¤ ë°©ì´ ë“¤ì–´ê°ˆ ìë¦¬ (ì˜…ì€ ì²­ë¡)
         Gizmos.color = new Color(0f, 1f, 1f, 0.25f);
         for (int x = 0; x < _gridX; x++)
         {
@@ -117,12 +189,12 @@ public class DungeonGenerator2D : MonoBehaviour
             }
         }
 
-        // ½ÃÀÛ¹æ ÀÚ¸® (³ë¶û)
+        // ì‹œì‘ë°© ìë¦¬ (ë…¸ë‘)
         Vector2Int s = StartCell;
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireCube(new Vector3(s.x * sp.x, s.y * sp.y, 0f), new Vector3(sp.x, sp.y, 0f));
 
-        // ÀüÃ¼ »ı¼º ¹üÀ§ (ÃÊ·Ï, ±½°Ô º¸ÀÌµµ·Ï »ìÂ¦ °ãÃÄ ±×¸²)
+        // ì „ì²´ ìƒì„± ë²”ìœ„ (ì´ˆë¡, êµµê²Œ ë³´ì´ë„ë¡ ì‚´ì§ ê²¹ì³ ê·¸ë¦¼)
         Gizmos.color = Color.green;
         Vector3 center = new Vector3((_gridX - 1) * sp.x * 0.5f, (_gridY - 1) * sp.y * 0.5f, 0f);
         Vector3 size = new Vector3(_gridX * sp.x, _gridY * sp.y, 0f);
@@ -134,26 +206,46 @@ public class DungeonGenerator2D : MonoBehaviour
 
     private void Update()
     {
+        if (InputBlock.Active) return; // ì¹´ë“œ ì¹˜íŠ¸ ê²€ìƒ‰ì°½ì— ê¸€ìë¥¼ ì¹˜ëŠ” ì¤‘ (E ë¡œ ë˜ì „ì´ ë‹¤ì‹œ ë§Œë“¤ì–´ì§€ì§€ ì•Šê²Œ)
 #if UNITY_EDITOR
 #if ENABLE_INPUT_SYSTEM
-        // »õ Input System »ç¿ë ½Ã
+        // ìƒˆ Input System ì‚¬ìš© ì‹œ
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             Generate();
 #else
-        // ±âÁ¸ Input Manager »ç¿ë ½Ã
+        // ê¸°ì¡´ Input Manager ì‚¬ìš© ì‹œ
         if (Input.GetKeyDown(KeyCode.E))
             Generate();
 #endif
 #endif
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ ÁøÀÔÁ¡ ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ì§„ì…ì  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [ContextMenu("Generate")]
     public void Generate()
     {
-        RoomRunData.BeginNewRun();
+        GenerateInternal(true);
+    }
+
+    /// <summary>ë‹¤ìŒ ìŠ¤í…Œì´ì§€ ë˜ì „ì„ ë§Œë“ ë‹¤ (ìœ ë¬¼ ë“± ëŸ° ë°ì´í„°ëŠ” ìœ ì§€, ë°© ì‚¬ìš© ê¸°ë¡ë§Œ ì´ˆê¸°í™”)</summary>
+    public void GenerateNextStage()
+    {
+        GenerateInternal(false);
+    }
+
+    private void GenerateInternal(bool newRun)
+    {
+        if (newRun) RoomRunData.BeginNewRun();
+        else RoomRunData.BeginNewStage();
         ClearAll();
+        _bossRoom = null;
+        _portal = null;
+
+        // ì´ì–´í•˜ê¸°: ì €ì¥ëœ ì”¨ì•—ìœ¼ë¡œ ê°™ì€ ì§€ë„ë¥¼ ë‹¤ì‹œ ë§Œë“ ë‹¤
+        RunSave restore = newRun ? SaveSystem.TakePending() : null;
+        Seed = restore != null ? restore.seed : NewSeed();
+        Random.InitState(Seed);
 
         bool success = false;
         for (int i = 0; i < _maxRegenerateCount; i++)
@@ -167,13 +259,44 @@ public class DungeonGenerator2D : MonoBehaviour
 
         if (!success)
         {
-            Debug.LogWarning("DungeonGenerator2D: Á¶°ÇÀ» ¸¸Á·ÇÏ´Â ¸ÊÀ» ¸¸µéÁö ¸øÇß½À´Ï´Ù. " +
-                             "¹æ °³¼ö¸¦ ´Ã¸®°Å³ª Æ¯¼ö¹æ °³¼ö¸¦ ÁÙ¿© º¸¼¼¿ä.");
+            Debug.LogWarning("DungeonGenerator2D: ì¡°ê±´ì„ ë§Œì¡±í•˜ëŠ” ë§µì„ ë§Œë“¤ì§€ ëª»í–ˆìŠµë‹ˆë‹¤. " +
+                             "ë°© ê°œìˆ˜ë¥¼ ëŠ˜ë¦¬ê±°ë‚˜ íŠ¹ìˆ˜ë°©/ì—˜ë¦¬íŠ¸ë°© ê°œìˆ˜ë¥¼ ì¤„ì—¬ ë³´ì„¸ìš”.");
             return;
         }
 
         SpawnRooms();
-        PlacePlayer();
+        DungeonRoom startAt = restore != null ? ApplyRestore(restore) : null;
+        Random.InitState(NewSeed()); // ì§€ë„ë§Œ ê°™ê²Œ, ì „íˆ¬ì˜ ë‚œìˆ˜ëŠ” ë§¤ë²ˆ ë‹¤ë¥´ê²Œ
+        PlacePlayer(startAt);
+
+        if (restore != null && GameManager.HasInstance && GameManager.Instance.IsStageCleared)
+            OnStageCleared(GameManager.Instance.Stage); // ë³´ìŠ¤ë¥¼ ì¡ê³  ì €ì¥í–ˆë‹¤ë©´ í¬íƒˆë„ ë‹¤ì‹œ
+    }
+
+    private static int NewSeed() => unchecked(Environment.TickCount * 397 ^ Guid.NewGuid().GetHashCode());
+
+    /// <summary>ì„¸ì´ë¸Œì˜ ìœ ë¬¼ / ë°© ì‚¬ìš© ê¸°ë¡ / í´ë¦¬ì–´í•œ ë°©ì„ ë˜ëŒë¦¬ê³ , í”Œë ˆì´ì–´ê°€ ìˆë˜ ë°©ì„ ëŒë ¤ì¤€ë‹¤</summary>
+    private DungeonRoom ApplyRestore(RunSave save)
+    {
+        if (save.relics != null)
+            foreach (string id in save.relics) RoomRunData.Relics.Restore(id);
+
+        if (save.rooms != null)
+        {
+            foreach (RoomSave rs in save.rooms)
+            {
+                DungeonRoom room = GetRoom(new Vector2Int(rs.x, rs.y));
+                if (room == null) continue;
+                if (rs.hasUsage) SaveSystem.ApplyUsage(rs, RoomRunData.Get(RoomRunData.GetRoomId(room)));
+            }
+            foreach (RoomSave rs in save.rooms)
+            {
+                DungeonRoom room = GetRoom(new Vector2Int(rs.x, rs.y));
+                if (room != null && rs.cleared) room.RestoreCleared();
+            }
+        }
+
+        return GetRoom(new Vector2Int(save.roomX, save.roomY));
     }
 
     [ContextMenu("Clear")]
@@ -189,7 +312,7 @@ public class DungeonGenerator2D : MonoBehaviour
         _spawned.Clear();
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ 1. ¾ÆÀÌÀÛ½Ä ¸Ê »ı¼º ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 1. ì•„ì´ì‘ì‹ ë§µ ìƒì„± â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private bool TryGenerateMap()
     {
@@ -208,7 +331,7 @@ public class DungeonGenerator2D : MonoBehaviour
         {
             tryCount++;
 
-            // Å¥°¡ ºñ¾ú´Âµ¥ ¾ÆÁ÷ ¹æÀÌ ¸ğÀÚ¶ó¸é, ¸¸µé¾îÁø ¹æµéÀ» ´Ù½Ã Å¥¿¡ ³Ö¾î ÀçÈ®Àå
+            // íê°€ ë¹„ì—ˆëŠ”ë° ì•„ì§ ë°©ì´ ëª¨ìë¼ë©´, ë§Œë“¤ì–´ì§„ ë°©ë“¤ì„ ë‹¤ì‹œ íì— ë„£ì–´ ì¬í™•ì¥
             if (queue.Count == 0)
             {
                 foreach (var cell in _placed) queue.Enqueue(cell);
@@ -216,7 +339,7 @@ public class DungeonGenerator2D : MonoBehaviour
 
             Vector2Int current = queue.Dequeue();
 
-            // ¹æÇâ ¼ø¼­¸¦ ¼¯¾î¼­ ÇÑÂÊÀ¸·Î Ä¡¿ìÄ¡Áö ¾Ê°Ô
+            // ë°©í–¥ ìˆœì„œë¥¼ ì„ì–´ì„œ í•œìª½ìœ¼ë¡œ ì¹˜ìš°ì¹˜ì§€ ì•Šê²Œ
             Shuffle(Directions, out Vector2Int[] dirs);
 
             foreach (var dir in dirs)
@@ -227,8 +350,8 @@ public class DungeonGenerator2D : MonoBehaviour
 
                 if (!InBounds(next)) continue;
                 if (_map[next.x, next.y]) continue;
-                if (CountNeighbors(next) > 1) continue;      // °í¸® ¹æÁö
-                if (Random.value > _expandChance) continue;   // È®·üÀûÀ¸·Î °Ç³Ê¶Ü
+                if (CountNeighbors(next) > 1) continue;      // ê³ ë¦¬ ë°©ì§€
+                if (Random.value > _expandChance) continue;   // í™•ë¥ ì ìœ¼ë¡œ ê±´ë„ˆëœ€
 
                 _map[next.x, next.y] = true;
                 _placed.Add(next);
@@ -245,6 +368,7 @@ public class DungeonGenerator2D : MonoBehaviour
     private void ComputeDistances()
     {
         _distance = new int[_gridX, _gridY];
+        _parent = new Vector2Int[_gridX, _gridY];
         for (int x = 0; x < _gridX; x++)
             for (int y = 0; y < _gridY; y++)
                 _distance[x, y] = -1;
@@ -264,18 +388,19 @@ public class DungeonGenerator2D : MonoBehaviour
                 if (_distance[n.x, n.y] != -1) continue;
 
                 _distance[n.x, n.y] = _distance[cur.x, cur.y] + 1;
+                _parent[n.x, n.y] = cur;
                 queue.Enqueue(n);
             }
         }
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ 2. Æ¯¼ö¹æ ¹èÁ¤ (¸·´Ù¸¥ ¹æ) ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 2. íŠ¹ìˆ˜ë°© ë°°ì • (ë§‰ë‹¤ë¥¸ ë°©) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private bool TryAssignSpecialRooms()
     {
         _specialAssign = new Dictionary<Vector2Int, DungeonRoom>();
 
-        // ½ÃÀÛ¹æÀ» Á¦¿ÜÇÑ ¸·´Ù¸¥ ¹æ(ÀÌ¿ô 1°³) ¸ñ·Ï
+        // ì‹œì‘ë°©ì„ ì œì™¸í•œ ë§‰ë‹¤ë¥¸ ë°©(ì´ì›ƒ 1ê°œ) ëª©ë¡
         var deadEnds = new List<Vector2Int>();
         foreach (var cell in _placed)
         {
@@ -285,7 +410,7 @@ public class DungeonGenerator2D : MonoBehaviour
 
         if (deadEnds.Count < SpecialTotalCount) return false;
 
-        // º¸½º¹æ: ½ÃÀÛÁ¡¿¡¼­ °¡Àå ¸Õ ¸·´Ù¸¥ ¹æ
+        // â‘  ë³´ìŠ¤ë°©: ì‹œì‘ì ì—ì„œ ê°€ì¥ ë¨¼ ë§‰ë‹¤ë¥¸ ë°©
         Vector2Int boss = deadEnds[0];
         foreach (var cell in deadEnds)
         {
@@ -295,35 +420,168 @@ public class DungeonGenerator2D : MonoBehaviour
         _specialAssign[boss] = _bossRoomPrefab;
         deadEnds.Remove(boss);
 
-        // ³ª¸ÓÁö Æ¯¼ö¹æ: ³²Àº ¸·´Ù¸¥ ¹æ¿¡ ·£´ı ¹èÄ¡
+        // ë©”ì¸ ê²½ë¡œ: ì‹œì‘ë°© â†’ ë³´ìŠ¤ë°© (ê³ ë¦¬ê°€ ì—†ìœ¼ë¯€ë¡œ ê²½ë¡œëŠ” í•˜ë‚˜ë¿)
+        List<Vector2Int> mainPath = GetPathFromStart(boss);
+        var onMainPath = new HashSet<Vector2Int>(mainPath);
+
+        // â‘¡ íœ´ì‹ë°©: ë©”ì¸ ê²½ë¡œ ì¤‘ê°„ì¯¤ (ì‹œì‘ë°©/ë³´ìŠ¤ë°© ì œì™¸) ì— 1ê°œ
+        if (_restRoomPrefab != null)
+        {
+            int last = mainPath.Count - 1;           // ë³´ìŠ¤ë°© ì¸ë±ìŠ¤
+            if (last < 2) return false;              // ì‹œì‘ë°©ê³¼ ë³´ìŠ¤ë°© ì‚¬ì´ì— ë°©ì´ ì—†ìŒ
+
+            int min = Mathf.Clamp(last / 3, 1, last - 1);
+            int max = Mathf.Clamp(last - last / 3, 1, last - 1);
+            Vector2Int rest = mainPath[Random.Range(min, max + 1)];
+            _specialAssign[rest] = _restRoomPrefab;
+        }
+
+        // â‘¢ ë³´ë¬¼ë°©: ë§‰ë‹¤ë¥¸ ë°© ì¤‘ ë³´ìŠ¤ë°©ì—ì„œ ê°€ì¥ ë¨¼ ê³³ (ìŠ¤í…Œì´ì§€ë‹¹ 1ê°œ)
+        if (_treasureRoomPrefab != null)
+        {
+            int[,] fromBoss = ComputeDistancesFrom(boss);
+            int best = -1;
+            var bestCells = new List<Vector2Int>();
+            foreach (var cell in deadEnds)
+            {
+                int d = fromBoss[cell.x, cell.y];
+                if (d > best) { best = d; bestCells.Clear(); }
+                if (d == best) bestCells.Add(cell);
+            }
+            if (bestCells.Count == 0) return false;
+
+            Vector2Int treasure = bestCells[Random.Range(0, bestCells.Count)];
+            _specialAssign[treasure] = _treasureRoomPrefab;
+            deadEnds.Remove(treasure);
+        }
+
+        // â‘£ ê¸°íƒ€ íŠ¹ìˆ˜ë°©(ìƒì  ë“±): ë‚¨ì€ ë§‰ë‹¤ë¥¸ ë°©ì— ëœë¤ ë°°ì¹˜
+        //    ê°™ì€ ì¢…ë¥˜ë¼ë¦¬ëŠ” ê±¸ì–´ì„œ _sameSpecialMinDistance ì¹¸ ì´ìƒ ë–¨ì–´ì§„ ê³³ì—ë§Œ (ëª» ì°¾ìœ¼ë©´ ë§µì„ ë‹¤ì‹œ ë§Œë“ ë‹¤)
         foreach (var special in _specialRooms)
         {
+            if (special.prefab == null) continue;
             int count = Mathf.Max(1, special.count);
+            var sameKind = new List<int[,]>(); // ì´ë¯¸ ë†“ì€ ê°™ì€ ì¢…ë¥˜ ë°©ë“¤ë¡œë¶€í„°ì˜ ê±°ë¦¬
             for (int i = 0; i < count; i++)
             {
-                int idx = Random.Range(0, deadEnds.Count);
-                _specialAssign[deadEnds[idx]] = special.prefab;
-                deadEnds.RemoveAt(idx);
+                var candidates = new List<Vector2Int>();
+                foreach (var cell in deadEnds)
+                {
+                    bool farEnough = true;
+                    foreach (int[,] d in sameKind)
+                    {
+                        if (d[cell.x, cell.y] < _sameSpecialMinDistance) { farEnough = false; break; }
+                    }
+                    if (farEnough) candidates.Add(cell);
+                }
+                if (candidates.Count == 0) return false;
+
+                Vector2Int picked = candidates[Random.Range(0, candidates.Count)];
+                _specialAssign[picked] = special.prefab;
+                deadEnds.Remove(picked);
+                sameKind.Add(ComputeDistancesFrom(picked));
+            }
+        }
+
+        // â‘¤ ì—˜ë¦¬íŠ¸ë°©: ë©”ì¸ ê²½ë¡œê°€ ì•„ë‹Œ ê³³ ì¤‘ ì‹œì‘ë°©ì—ì„œ ì¡°ê¸ˆ ë–¨ì–´ì§„ ì¼ë°˜ë°© ìë¦¬
+        if (_eliteRoomCount > 0 && HasAnyPrefab(_eliteRoomPrefabs))
+        {
+            var candidates = new List<Vector2Int>();
+            foreach (var cell in _placed)
+            {
+                if (cell == StartCell) continue;
+                if (onMainPath.Contains(cell)) continue;
+                if (_specialAssign.ContainsKey(cell)) continue;
+                if (_distance[cell.x, cell.y] < _eliteMinDistanceFromStart) continue;
+                candidates.Add(cell);
+            }
+
+            if (candidates.Count < _eliteRoomCount) return false;
+
+            var elitePool = new List<DungeonRoom>();
+            for (int i = 0; i < _eliteRoomCount; i++)
+            {
+                // ì—˜ë¦¬íŠ¸ í”„ë¦¬íŒ¹ë„ ê²¹ì¹˜ì§€ ì•Šê²Œ ëŒë ¤ ì“´ë‹¤ (ë‹¤ ì“°ë©´ ë‹¤ì‹œ ì±„ì›€)
+                if (elitePool.Count == 0)
+                    foreach (var p in _eliteRoomPrefabs) if (p != null) elitePool.Add(p);
+
+                int c = Random.Range(0, candidates.Count);
+                int e = Random.Range(0, elitePool.Count);
+                _specialAssign[candidates[c]] = elitePool[e];
+                candidates.RemoveAt(c);
+                elitePool.RemoveAt(e);
             }
         }
 
         return true;
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ 3. ¹æ »ı¼º + ¹® ¿¬°á ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    /// <summary>ì‹œì‘ë°© â†’ target ê¹Œì§€ì˜ ê²½ë¡œ (ì‹œì‘ë°©, ..., target)</summary>
+    private List<Vector2Int> GetPathFromStart(Vector2Int target)
+    {
+        var path = new List<Vector2Int>();
+        Vector2Int cur = target;
+        path.Add(cur);
+        while (cur != StartCell)
+        {
+            cur = _parent[cur.x, cur.y];
+            path.Add(cur);
+        }
+        path.Reverse();
+        return path;
+    }
+
+    /// <summary>origin ì—ì„œ ê° ë°©ê¹Œì§€ì˜ ê±°ë¦¬ (ë°©ì´ ì—†ìœ¼ë©´ -1)</summary>
+    private int[,] ComputeDistancesFrom(Vector2Int origin)
+    {
+        var dist = new int[_gridX, _gridY];
+        for (int x = 0; x < _gridX; x++)
+            for (int y = 0; y < _gridY; y++)
+                dist[x, y] = -1;
+
+        var queue = new Queue<Vector2Int>();
+        dist[origin.x, origin.y] = 0;
+        queue.Enqueue(origin);
+
+        while (queue.Count > 0)
+        {
+            Vector2Int cur = queue.Dequeue();
+            foreach (var dir in Directions)
+            {
+                Vector2Int n = cur + dir;
+                if (!HasRoom(n.x, n.y)) continue;
+                if (dist[n.x, n.y] != -1) continue;
+
+                dist[n.x, n.y] = dist[cur.x, cur.y] + 1;
+                queue.Enqueue(n);
+            }
+        }
+        return dist;
+    }
+
+    private static bool HasAnyPrefab(List<DungeonRoom> list)
+    {
+        if (list == null) return false;
+        foreach (var p in list) if (p != null) return true;
+        return false;
+    }
+
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 3. ë°© ìƒì„± + ë¬¸ ì—°ê²° â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private void SpawnRooms()
     {
         _rooms = new DungeonRoom[_gridX, _gridY];
         RefillPool();
         Vector2 spacing = GetSpacing();
+        StageRoomCatalog.StageRooms stageRooms = CurrentStageRooms();
+        _unusedNormalData.Clear();
 
         foreach (var cell in _placed)
         {
             DungeonRoom prefab = GetPrefab(cell);
             if (prefab == null)
             {
-                Debug.LogError($"DungeonGenerator2D: ({cell.x}, {cell.y}) ¹æ¿¡ ¾µ ÇÁ¸®ÆÕÀÌ ÁöÁ¤µÇÁö ¾Ê¾Ò½À´Ï´Ù.");
+                Debug.LogError($"DungeonGenerator2D: ({cell.x}, {cell.y}) ë°©ì— ì“¸ í”„ë¦¬íŒ¹ì´ ì§€ì •ë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤.");
                 continue;
             }
 
@@ -335,9 +593,13 @@ public class DungeonGenerator2D : MonoBehaviour
             _rooms[cell.x, cell.y] = room;
             room.SetMapCell(cell);
             _spawned.Add(room.gameObject);
+
+            bool isBoss = prefab == _bossRoomPrefab && cell != StartCell;
+            if (isBoss) _bossRoom = room;
+            if (stageRooms != null) ApplyStageRoomData(room, cell, prefab, isBoss, stageRooms);
         }
 
-        // ÀÌ¿ôÇÑ ¹æÀÌ ÀÖ´Â ¹æÇâÀÇ ¹®¸¸ ¿­±â
+        // ì´ì›ƒí•œ ë°©ì´ ìˆëŠ” ë°©í–¥ì˜ ë¬¸ë§Œ ì—´ê¸°
         foreach (var cell in _placed)
         {
             DungeonRoom room = _rooms[cell.x, cell.y];
@@ -348,10 +610,143 @@ public class DungeonGenerator2D : MonoBehaviour
                 HasRoom(cell.x, cell.y - 1),   // south
                 HasRoom(cell.x + 1, cell.y),   // east
                 HasRoom(cell.x - 1, cell.y));  // west
+
+            // ë°”ë‹¥/ë²½/ë¬¸ ê·¸ë˜í”½ ì…íˆê¸° (ë¬¸ì´ ì •í•´ì§„ ë’¤ë¼ì•¼ ì—´ë¦° ë¬¸ë§Œ ê·¸ë¦´ ìˆ˜ ìˆë‹¤)
+            if (_roomSkin == null) _roomSkin = GetComponent<RoomSkin>();
+            if (_roomSkin != null) _roomSkin.Apply(room, d => GetNeighbor(room, d));
         }
     }
 
-    // ¹æ ÇÁ¸®ÆÕÀÇ ½ÇÁ¦ ¿ùµå Å©±â + ¿©¹éÀ¸·Î ¹æ °£°İ °è»ê (ÇÁ¸®ÆÕ ScaleÀÌ Ä¿µµ ¾È °ãÄ§)
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ìŠ¤í…Œì´ì§€ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+    private static int CurrentStage => GameManager.HasInstance ? GameManager.Instance.Stage : 1;
+
+    /// <summary>ì§€ê¸ˆ ìŠ¤í…Œì´ì§€ì˜ ë°© ë‚´ìš© ëª©ë¡ (1ìŠ¤í…Œì´ì§€ ë˜ëŠ” ëª©ë¡ì´ ì—†ìœ¼ë©´ null = í”„ë¦¬íŒ¹ ê·¸ëŒ€ë¡œ)</summary>
+    private StageRoomCatalog.StageRooms CurrentStageRooms()
+    {
+        int stage = CurrentStage;
+        if (stage <= 1) return null;
+
+        StageRoomCatalog catalog = _stageCatalog != null ? _stageCatalog : StageRoomCatalog.LoadDefault();
+        StageRoomCatalog.StageRooms rooms = catalog != null ? catalog.ForStage(stage) : null;
+        if (rooms == null)
+            Debug.LogWarning($"DungeonGenerator2D: {stage}ìŠ¤í…Œì´ì§€ ë°© ëª©ë¡ì´ ì—†ì–´ 1ìŠ¤í…Œì´ì§€ ë°©ì„ ê·¸ëŒ€ë¡œ ì”ë‹ˆë‹¤. " +
+                             "ë©”ë‰´ GreedDungeon â†’ 2Â·3ì±•í„° ëª¬ìŠ¤í„° ë§Œë“¤ê¸° ë¥¼ ì‹¤í–‰í•˜ì„¸ìš”.");
+        return rooms;
+    }
+
+    /// <summary>ì¼ë°˜/ì—˜ë¦¬íŠ¸/ë³´ìŠ¤ë°©ì˜ ë‚´ìš©ì„ ì´ë²ˆ ìŠ¤í…Œì´ì§€ ê²ƒìœ¼ë¡œ ë°”ê¾¼ë‹¤ (ì‹œì‘ë°©Â·íœ´ì‹ë°©Â·ë³´ë¬¼ë°©Â·ìƒì ì€ ê·¸ëŒ€ë¡œ)</summary>
+    private void ApplyStageRoomData(DungeonRoom room, Vector2Int cell, DungeonRoom prefab, bool isBoss,
+                                    StageRoomCatalog.StageRooms stageRooms)
+    {
+        if (cell == StartCell) return;
+
+        RoomData data = null;
+        if (isBoss)
+        {
+            data = stageRooms.bossRoom;
+        }
+        else if (_eliteRoomPrefabs.Contains(prefab))
+        {
+            data = PickRandom(stageRooms.eliteRooms);
+        }
+        else if (_specialAssign == null || !_specialAssign.ContainsKey(cell))
+        {
+            // ì¼ë°˜ë°©: ì•ˆ ë‚˜ì˜¨ ê²ƒ ìœ„ì£¼
+            if (_unusedNormalData.Count == 0)
+                foreach (RoomData d in stageRooms.normalRooms) if (d != null) _unusedNormalData.Add(d);
+            if (_unusedNormalData.Count > 0)
+            {
+                int i = Random.Range(0, _unusedNormalData.Count);
+                data = _unusedNormalData[i];
+                _unusedNormalData.RemoveAt(i);
+            }
+        }
+
+        if (data != null) room.SetData(data);
+    }
+
+    private static RoomData PickRandom(List<RoomData> list)
+    {
+        if (list == null) return null;
+        var valid = list.FindAll(d => d != null);
+        return valid.Count > 0 ? valid[Random.Range(0, valid.Count)] : null;
+    }
+
+    /// <summary>ë³´ìŠ¤ë¥¼ ì¡ì•˜ë‹¤ (ë§ˆì§€ë§‰ ìŠ¤í…Œì´ì§€ ì•„ë‹˜) â†’ ë³´ìŠ¤ë°©ì— ë‹¤ìŒ ìŠ¤í…Œì´ì§€ í¬íƒˆ</summary>
+    private void OnStageCleared(int stage)
+    {
+        if (_portal != null) return;
+
+        DungeonRoom room = _bossRoom;
+        if (_player != null && _player.CurrentRoom != null)
+        {
+            // í”Œë ˆì´ì–´ê°€ ìˆëŠ” ë°©(= ë³´ìŠ¤ë¥¼ ì¡ì€ ë°©)ì„ ìš°ì„ 
+            foreach (GameObject go in _spawned)
+            {
+                DungeonRoom r = go != null ? go.GetComponent<DungeonRoom>() : null;
+                if (r != null && r.Grid == _player.CurrentRoom) { room = r; break; }
+            }
+        }
+        if (room == null) return;
+
+        Vector2Int cell = FindPortalCell(room);
+        _portal = StagePortal.Create(room, cell, _player, () => GameManager.Instance.AdvanceStage());
+
+        // ìŠ¤í…Œì´ì§€ í´ë¦¬ì–´ ê¸€ìëŠ” ClearCinematic ì´ ë³´ì—¬ ì¤€ë‹¤
+    }
+
+    /// <summary>ë°© ê°€ìš´ë°ì—ì„œ ê°€ì¥ ê°€ê¹Œìš´ ë¹ˆ ì¹¸ (í”Œë ˆì´ì–´ ì¹¸ ì œì™¸)</summary>
+    private Vector2Int FindPortalCell(DungeonRoom room)
+    {
+        RoomGrid grid = room.Grid;
+        Vector2Int center = grid.Center;
+        Vector2Int best = center;
+        int bestDistance = int.MaxValue;
+
+        for (int x = 0; x < grid.Width; x++)
+        {
+            for (int y = 0; y < grid.Height; y++)
+            {
+                var c = new Vector2Int(x, y);
+                if (!grid.IsWalkable(c)) continue;
+                if (_player != null && _player.CurrentRoom == grid && _player.Cell == c) continue;
+                int d = Mathf.Abs(c.x - center.x) + Mathf.Abs(c.y - center.y);
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = c;
+                }
+            }
+        }
+        return best;
+    }
+
+    /// <summary>ë‹¤ìŒ ìŠ¤í…Œì´ì§€ ì‹œì‘ â†’ ì ê¹ ë¬¼ëŸ¬ì„œì„œ ë˜ì „ì„ ìƒˆë¡œ ë§Œë“ ë‹¤</summary>
+    private void OnStageStarted(int stage)
+    {
+        if (!isActiveAndEnabled) return;
+        if (_stageRoutine != null) StopCoroutine(_stageRoutine);
+        _stageRoutine = StartCoroutine(StageRoutine(stage));
+    }
+
+    private IEnumerator StageRoutine(int stage)
+    {
+        if (_player != null) _player.InputLocked = true;
+        if (_stageTransitionDelay > 0f) yield return new WaitForSeconds(_stageTransitionDelay);
+        else yield return null; // í¬íƒˆì˜ ì´ë™ ì´ë²¤íŠ¸ê°€ ëë‚œ ë’¤ì— ë§Œë“ ë‹¤
+
+        GenerateNextStage();
+        _stageRoutine = null;
+
+        StageRoomCatalog catalog = _stageCatalog != null ? _stageCatalog : StageRoomCatalog.LoadDefault();
+        StageRoomCatalog.StageRooms rooms = catalog != null ? catalog.ForStage(stage) : null;
+        string title = rooms != null && !string.IsNullOrEmpty(rooms.title) ? rooms.title : null;
+        if (GameFx.Instance != null)
+            GameFx.Instance.Banner($"ì œ{stage}ìŠ¤í…Œì´ì§€", title, new Color(0.95f, 0.78f, 0.35f, 1f), 1.8f);
+    }
+
+    // ë°© í”„ë¦¬íŒ¹ì˜ ì‹¤ì œ ì›”ë“œ í¬ê¸° + ì—¬ë°±ìœ¼ë¡œ ë°© ê°„ê²© ê³„ì‚° (í”„ë¦¬íŒ¹ Scaleì´ ì»¤ë„ ì•ˆ ê²¹ì¹¨)
     private Vector2 GetSpacing()
     {
         if (!_autoSpacing) return _roomSpacing;
@@ -363,15 +758,15 @@ public class DungeonGenerator2D : MonoBehaviour
         RoomGrid grid = reference.Grid;
         if (grid == null) return _roomSpacing;
 
-        // ¿©¹éÀº Å¸ÀÏ Ä­ ¼ö ±âÁØÀÌ¶ó ÇÁ¸®ÆÕ ScaleÀÌ Ä¿µµ °°Àº ºñÀ²·Î ¹ú¾îÁø´Ù
+        // ì—¬ë°±ì€ íƒ€ì¼ ì¹¸ ìˆ˜ ê¸°ì¤€ì´ë¼ í”„ë¦¬íŒ¹ Scaleì´ ì»¤ë„ ê°™ì€ ë¹„ìœ¨ë¡œ ë²Œì–´ì§„ë‹¤
         return grid.WorldSize + _roomGapCells * grid.WorldCellSize;
     }
 
-    private void PlacePlayer()
+    private void PlacePlayer(DungeonRoom target = null)
     {
         if (_player == null)
         {
-            Debug.LogWarning("DungeonGenerator2D: Player Ä­ÀÌ ºñ¾î ÀÖ¾î¼­ ÇÃ·¹ÀÌ¾î¸¦ ¹èÄ¡ÇÏÁö ¸øÇß½À´Ï´Ù.");
+            Debug.LogWarning("DungeonGenerator2D: Player ì¹¸ì´ ë¹„ì–´ ìˆì–´ì„œ í”Œë ˆì´ì–´ë¥¼ ë°°ì¹˜í•˜ì§€ ëª»í–ˆìŠµë‹ˆë‹¤.");
             return;
         }
 
@@ -380,22 +775,35 @@ public class DungeonGenerator2D : MonoBehaviour
         DungeonRoom startRoom = _rooms[StartCell.x, StartCell.y];
         if (startRoom == null)
         {
-            Debug.LogWarning("DungeonGenerator2D: ½ÃÀÛ¹æÀÌ »ı¼ºµÇÁö ¾Ê¾Æ ÇÃ·¹ÀÌ¾î¸¦ ¹èÄ¡ÇÏÁö ¸øÇß½À´Ï´Ù. Start Room PrefabÀ» È®ÀÎÇÏ¼¼¿ä.");
+            Debug.LogWarning("DungeonGenerator2D: ì‹œì‘ë°©ì´ ìƒì„±ë˜ì§€ ì•Šì•„ í”Œë ˆì´ì–´ë¥¼ ë°°ì¹˜í•˜ì§€ ëª»í–ˆìŠµë‹ˆë‹¤. Start Room Prefabì„ í™•ì¸í•˜ì„¸ìš”.");
             return;
         }
 
-        _player.EnterRoom(startRoom.Grid, startRoom.Grid.Center);
-        Generated?.Invoke(startRoom);
+        // ì´ì–´í•˜ê¸°: ì €ì¥í•œ ë°©ì—ì„œ ì‹œì‘ (ë¬¸ í•˜ë‚˜ ì• ì¹¸. ê°€ìš´ë°ëŠ” ëª¬ìŠ¤í„° ìë¦¬ì¼ ìˆ˜ ìˆë‹¤)
+        DungeonRoom room = target != null ? target : startRoom;
+        Vector2Int cell = room.Grid.Center;
+        if (room != startRoom)
+        {
+            foreach (DoorDirection d in new[] { DoorDirection.South, DoorDirection.West, DoorDirection.East, DoorDirection.North })
+            {
+                if (GetNeighbor(room, d) == null) continue;
+                cell = room.Grid.GetDoorFrontCell(d);
+                break;
+            }
+        }
+
+        _player.EnterRoom(room.Grid, cell);
+        Generated?.Invoke(room);
     }
 
-    /// <summary>±×¸®µå ÁÂÇ¥ÀÇ ¹æÀ» ¹İÈ¯ (¾øÀ¸¸é null)</summary>
+    /// <summary>ê·¸ë¦¬ë“œ ì¢Œí‘œì˜ ë°©ì„ ë°˜í™˜ (ì—†ìœ¼ë©´ null)</summary>
     public DungeonRoom GetRoom(Vector2Int cell)
     {
         if (_rooms == null || !InBounds(cell)) return null;
         return _rooms[cell.x, cell.y];
     }
 
-    /// <summary>¹® ¹æÇâÀ¸·Î ÀÌ¾îÁø ¿· ¹æ (¾øÀ¸¸é null). ºÏ=+y, ³²=-y, µ¿=+x, ¼­=-x</summary>
+    /// <summary>ë¬¸ ë°©í–¥ìœ¼ë¡œ ì´ì–´ì§„ ì˜† ë°© (ì—†ìœ¼ë©´ null). ë¶=+y, ë‚¨=-y, ë™=+x, ì„œ=-x</summary>
     public DungeonRoom GetNeighbor(DungeonRoom room, DoorDirection dir)
     {
         if (room == null) return null;
@@ -419,7 +827,7 @@ public class DungeonGenerator2D : MonoBehaviour
         return PickNormalPrefab();
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ ÀÏ¹İ¹æ ÇÁ¸®ÆÕ ¼±ÅÃ: ¾È ³ª¿Â °Í À§ÁÖ ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ì¼ë°˜ë°© í”„ë¦¬íŒ¹ ì„ íƒ: ì•ˆ ë‚˜ì˜¨ ê²ƒ ìœ„ì£¼ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private void RefillPool()
     {
@@ -430,7 +838,7 @@ public class DungeonGenerator2D : MonoBehaviour
 
     private DungeonRoom PickNormalPrefab()
     {
-        // ÇÑ ¹ø¾¿ ´Ù ³ª¿ÔÀ¸¸é Ç®À» ´Ù½Ã Ã¤¿ò
+        // í•œ ë²ˆì”© ë‹¤ ë‚˜ì™”ìœ¼ë©´ í’€ì„ ë‹¤ì‹œ ì±„ì›€
         if (_unusedPool.Count == 0) RefillPool();
         if (_unusedPool.Count == 0) return null;
 
@@ -440,7 +848,7 @@ public class DungeonGenerator2D : MonoBehaviour
         return picked;
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ À¯Æ¿ ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ìœ í‹¸ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private bool InBounds(Vector2Int p)
     {

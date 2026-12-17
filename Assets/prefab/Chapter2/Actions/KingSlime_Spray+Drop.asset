@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44fbc4f1e1a62bb4d8ca37868d286724, type: 3}
+  m_Name: KingSlime_Spray+Drop
+  m_EditorClassIdentifier: Assembly-CSharp::Ch23Combo
+  _displayName: "\uC0B0\uC131 \uBD84\uCD9C + \uB099\uD558"
+  _icon: {fileID: 21300000, guid: 78fedaf619ac5e9428c3c7a21d4494bc, type: 3}
+  _showValue: 1
+  _main: {fileID: 11400000, guid: d6e9226bac4611041b6a9c5c7866b6c3, type: 2}
+  _followUp: {fileID: 11400000, guid: ee7c03c25ad40bb4da9b9a26bf0f5416, type: 2}

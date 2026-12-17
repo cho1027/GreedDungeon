@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52db83ed3091b8f4da0e25d57d95d74c, type: 3}
+  m_Name: StageRoomCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::StageRoomCatalog
+  _stages:
+  - name: "2\uC2A4\uD14C\uC774\uC9C0 - \uB300\uC655 \uC2AC\uB77C\uC784"
+    stage: 2
+    title: "\uB300\uC655 \uC2AC\uB77C\uC784\uC758 \uC810\uC561\uAD74"
+    normalRooms:
+    - {fileID: 11400000, guid: cf3d7c72aaac7764fa1c7e94e47a94aa, type: 2}
+    - {fileID: 11400000, guid: 30269b74f1610d0458dae6261b89e748, type: 2}
+    - {fileID: 11400000, guid: 06da49fde89399d4488cb68a1b16de4f, type: 2}
+    - {fileID: 11400000, guid: fc2080ad2a870ba43baa5cfcacc466ca, type: 2}
+    - {fileID: 11400000, guid: a20a2cee923080643aecb10acc156de9, type: 2}
+    - {fileID: 11400000, guid: 988d1ed7a60af22448dff27d15868f56, type: 2}
+    eliteRooms:
+    - {fileID: 11400000, guid: 6b2cf7345f85f48489ea3ec5f3b27527, type: 2}
+    - {fileID: 11400000, guid: 026a71a4d3e5e21468ff80dc5e4ac4e1, type: 2}
+    bossRoom: {fileID: 11400000, guid: 4d0ab36240b4d1144b02773429dda244, type: 2}
+  - name: "3\uC2A4\uD14C\uC774\uC9C0 - \uD53C\uAD6C\uB354\uAE30"
+    stage: 3
+    title: "\uD53C\uAD6C\uB354\uAE30\uC758 \uB465\uC9C0"
+    normalRooms:
+    - {fileID: 11400000, guid: f26a375c7ef9a154fa9fd3254b1eb026, type: 2}
+    - {fileID: 11400000, guid: 912f2a3fd783ccc4ebfd0e25745cbf28, type: 2}
+    - {fileID: 11400000, guid: 447f44b08ce10cf4291b6c8fb2c5e1a9, type: 2}
+    - {fileID: 11400000, guid: adbb215a3e524644aac7c364a89e4e48, type: 2}
+    - {fileID: 11400000, guid: 27284bb5ed25eae42b5982c83477195a, type: 2}
+    - {fileID: 11400000, guid: b8f4a0f1f21a48e469195febb4b1ba97, type: 2}
+    eliteRooms:
+    - {fileID: 11400000, guid: e2371abbc59032b4389b04a0e6636c7e, type: 2}
+    - {fileID: 11400000, guid: ebc7c674f51ccdc4181cf371a0845a76, type: 2}
+    bossRoom: {fileID: 11400000, guid: 5b808619f18347446a5981160d3da9f5, type: 2}

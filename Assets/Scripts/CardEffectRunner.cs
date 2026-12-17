@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class CardEffectRunner : MonoBehaviour
 {
@@ -13,9 +13,16 @@ public class CardEffectRunner : MonoBehaviour
     private static int BloodPactHealthCost(PlayerHealth health) =>
         Mathf.Max(1, Mathf.CeilToInt(health.MaxHealth * 0.15f));
 
+    private CardEngineHost _host;
+
     private void Awake()
     {
         if (_deck == null) _deck = GetComponent<DeckManager>();
+
+        // 기획서 카드(Design Id) 실행기. 씬에 없으면 자동으로 붙인다
+        _host = GetComponent<CardEngineHost>();
+        if (_host == null) _host = gameObject.AddComponent<CardEngineHost>();
+        _host.Bind(_battle, _hand, _deck, _player);
     }
 
     private void OnEnable()
@@ -45,6 +52,7 @@ public class CardEffectRunner : MonoBehaviour
     {
         if (card == null || _battle == null || Player == null || _battle.CurrentRoom == null) return false;
         if (!_battle.IsPlayerTurn) return false;
+        if (card.IsDesigned) return Player.Camera != null && _host.CanPlay(card, TargetCell(screen));
         var context = new CardContext(card, _battle, Player, _battle.CurrentRoom, _deck);
         foreach (CardEffect effect in card.Effects)
             if (effect != null && !effect.CanApply(context)) return false;
@@ -87,6 +95,14 @@ public class CardEffectRunner : MonoBehaviour
 
     private void OnCardUsed(CardData card)
     {
+        if (card != null && card.IsDesigned)
+        {
+            _host.Play(card, TargetCell(_hand.DropPosition));
+            _deck?.FlushPlayed();
+            _battle.RefreshCombatState();
+            return;
+        }
+
         var context = new CardContext(card, _battle, Player, _battle.CurrentRoom, _deck);
         foreach (CardEffect effect in card.Effects)
         {
@@ -94,6 +110,7 @@ public class CardEffectRunner : MonoBehaviour
         }
         ApplyPlannedCard(context);
         context.ApplyLethalEffects();
+        _deck?.FlushPlayed();
         _battle.RefreshCombatState();
     }
 

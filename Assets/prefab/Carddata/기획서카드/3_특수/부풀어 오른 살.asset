@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a8c7526830c282429b19f2ad0c86711, type: 3}
+  m_Name: "\uBD80\uD480\uC5B4 \uC624\uB978 \uC0B4"
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  _designId: swollen_flesh
+  _upgraded: 0
+  _cardName: "\uBD80\uD480\uC5B4 \uC624\uB978 \uC0B4"
+  _cost: 1
+  _artwork: {fileID: 21300000, guid: 0cbac8a2d22b4f6b842f38903f8c9685, type: 3}
+  _description: "[\uC2A4\uD0AC] \uC774\uBC88 \uD134 \uBC94\uC704 \uACF5\uACA9\uC758 \uBC94\uC704 1\uCE78 \uD655\uC7A5 (\uC9C1\uC120 +1\uCE78, \uC8FC\uBCC0 8\uCE78 \u2192 5\u00D75)."
+  _effects: []
+  _plannedCard: 0
+  _innate: 0
+  _exhaust: 0
+  _retain: 0
+  _ethereal: 0
+  _lethalEffects: []

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a8c7526830c282429b19f2ad0c86711, type: 3}
+  m_Name: "\uB36B\uC904 \uB2F9\uAE30\uAE30"
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  _designId: tripwire
+  _upgraded: 0
+  _cardName: "\uB36B\uC904 \uB2F9\uAE30\uAE30"
+  _cost: 1
+  _artwork: {fileID: 21300000, guid: d67a44b9d4c9420a8f1761a8725e6010, type: 3}
+  _description: "[\uC2A4\uD0AC] \uBAA8\uB4E0 \uD568\uC815\uC744 \uC989\uC2DC \uD130\uB728\uB9BC: \uAC01 \uD568\uC815 \uC8FC\uBCC0 8\uCE78\uC5D0 \uADF8 \uD568\uC815\uC758 \uD6A8\uACFC. \uC18C\uBA78."
+  _effects: []
+  _plannedCard: 0
+  _innate: 0
+  _exhaust: 1
+  _retain: 0
+  _ethereal: 0
+  _lethalEffects: []

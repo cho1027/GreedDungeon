@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67ebc6eff27e1664d9ea28bd42a14c14, type: 3}
+  m_Name: BloodGrub_Phase2_Selector
+  m_EditorClassIdentifier: Assembly-CSharp::Ch1AlternatingSelector
+  _groupA:
+  - {fileID: 11400000, guid: a3f45b6e1a6050a4cbe1936f8a9ba2f9, type: 2}
+  - {fileID: 11400000, guid: f8a7deeafaab64641945fcd40629980c, type: 2}
+  _groupB:
+  - {fileID: 11400000, guid: 06d92d7796c69714e87739c56dd1a802, type: 2}
+  - {fileID: 11400000, guid: fd62f50f0b770cb4bb56b6e02b3364a9, type: 2}

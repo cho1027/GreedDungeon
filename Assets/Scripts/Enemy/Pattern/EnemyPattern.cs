@@ -126,6 +126,20 @@ public class EnemyPattern : EnemyAction
         }
     }
 
+    /// <summary>밀려났을 때: 모든 단계의 범위·이동 경로·시작 칸을 같이 옮긴다</summary>
+    public override void OnOwnerDisplaced(EnemyController enemy, EnemyIntent intent, Vector2Int delta)
+    {
+        ShiftCells(enemy, intent.Cells, delta);
+        if (!(intent.PlanData is List<StepPlan> plans)) return;
+        foreach (StepPlan p in plans)
+        {
+            if (p == null) continue;
+            ShiftCells(enemy, p.Cells, delta);
+            for (int i = 0; i < p.Path.Count; i++) p.Path[i] += delta;
+            p.Origin += delta;
+        }
+    }
+
     private static bool HasTelegraphAfter(List<StepPlan> plans, int index)
     {
         for (int j = index + 1; j < plans.Count; j++)

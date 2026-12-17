@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 197e33c496081e8418316563991b80c1, type: 3}
+  m_Name: MutantSlime_Split
+  m_EditorClassIdentifier: Assembly-CSharp::Ch23Summon
+  _displayName: "\uBD84\uC5F4"
+  _icon: {fileID: 21300000, guid: 158e254c37d8d2f4388059ac024e22d3, type: 3}
+  _showValue: 1
+  _prefabs:
+  - {fileID: 2337346972680933390, guid: bda5bb832e30e7144a3b3c18218fba67, type: 3}
+  _count: 1
+  _maxAlive: 2
+  _fill: 0.7

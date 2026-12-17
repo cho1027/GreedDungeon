@@ -1,4 +1,4 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -37,7 +37,12 @@ public class CardDisplay : MonoBehaviour
         }
 
         if (_nameText != null) _nameText.text = data != null ? data.CardName : "";
-        if (_costText != null) _costText.text = data != null ? data.Cost.ToString() : "";
-        if (_descriptionText != null) _descriptionText.text = data != null ? data.Description : "";
+        if (_costText != null) _costText.text = data != null ? data.CostLabel : "";
+        if (_descriptionText != null)
+        {
+            // 게임 용어(기세, 고립 ...)에 밑줄 + 마우스 올리면 설명
+            _descriptionText.text = data != null ? KeywordGlossary.MarkupTMP(data.Description) : "";
+            KeywordLinkHover.Attach(_descriptionText);
+        }
     }
 }

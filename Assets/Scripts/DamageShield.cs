@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -48,6 +48,12 @@ public class DamageShield : MonoBehaviour, IDamageAbsorber
         if (_layers.Count == 0 && Amount == 0) return;
         _layers.Clear();
         Recount();
+    }
+
+    /// <summary>지금 있는 방어막을 전부 영구 방어막으로 바꾼다 (녹슨 성벽)</summary>
+    public void MakeAllPermanent()
+    {
+        foreach (Layer layer in _layers) layer.Turns = 0;
     }
 
     /// <summary>턴 경과: 기한이 있는 층의 남은 턴을 줄이고 끝난 층을 지운다</summary>

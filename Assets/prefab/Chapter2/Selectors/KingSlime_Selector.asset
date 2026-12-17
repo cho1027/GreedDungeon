@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b17cc613642d6fb439d7df3a34659b71, type: 3}
+  m_Name: KingSlime_Selector
+  m_EditorClassIdentifier: Assembly-CSharp::Ch23KingSlimeSelector
+  _groupA:
+  - {fileID: 11400000, guid: a91d483b2f497c14db02fe8e2a82f2fe, type: 2}
+  - {fileID: 11400000, guid: ae44551ff95388e4ca6ae1ab0ea7af63, type: 2}
+  _groupB:
+  - {fileID: 11400000, guid: d6e9226bac4611041b6a9c5c7866b6c3, type: 2}
+  - {fileID: 11400000, guid: 21475624f4ded0c47bd32316026de01b, type: 2}
+  _groupAWithDrop:
+  - {fileID: 11400000, guid: eb702c881dda57b438dd89afeaeff394, type: 2}
+  - {fileID: 11400000, guid: d7b1111bdbd1ca540b0f78d5c8be3b83, type: 2}
+  _groupBWithDrop:
+  - {fileID: 11400000, guid: bda88d18896621c458b814aeb757ad5c, type: 2}
+  - {fileID: 11400000, guid: a4d1dd8c7e719c64589c2bfa9edd1cba, type: 2}
+  _dropInterval: 3

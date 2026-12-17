@@ -37,6 +37,9 @@ public class PlayerHealthUI : MonoBehaviour
     private DamageShield _shield;
     private StatusEffectHolder _status;
 
+    // Block / Status Text 를 연결하지 않았을 때: 체력 칸 바로 아래에 만드는 줄 (방어도 · 상태 이상 + 유물)
+    private PlayerHudExtras _extras;
+
     private void OnEnable()
     {
         if (_health == null)
@@ -58,6 +61,8 @@ public class PlayerHealthUI : MonoBehaviour
 
     private void Start()
     {
+        if (_statusText == null && _blockText == null) _extras = PlayerHudExtras.Create(_text);
+        KeywordLinkHover.Attach(_statusText != null ? _statusText : _extras != null ? _extras.StatusText : _text);
         // PlayerHealth.Awake / BattleTurnManager.Awake 보다 OnEnable 이 먼저 불린 경우를 대비해 한 번 더
         BindExtras();
         Refresh();
@@ -114,13 +119,22 @@ public class PlayerHealthUI : MonoBehaviour
     private void Apply(int current, int max)
     {
         int block = _shield != null ? _shield.Amount : 0;
-        string status = _status != null ? _status.Describe() : string.Empty;
+        // 상태이상(기세, 힘, 속박 ...) 이름에 밑줄 + 마우스 올리면 설명
+        string status = _status != null ? KeywordGlossary.MarkupTMP(_status.Describe()) : string.Empty;
         string blockLabel = block > 0 ? string.Format(_blockFormat, block) : string.Empty;
 
         string main = string.Format(_format, current, max);
-        if (_blockText == null && block > 0)
+        if (_extras != null && _extras.StatusText != null)
+        {
+            // 체력 칸 아래 줄에: 방어 5  ·  기세 3 · 부패 2턴
+            string line = block > 0 ? $"<color=#{ColorUtility.ToHtmlStringRGB(_blockColor)}>{blockLabel}</color>" : string.Empty;
+            if (status.Length > 0)
+                line += (line.Length > 0 ? "   " : "") + $"<color=#{ColorUtility.ToHtmlStringRGB(_statusColor)}>{status}</color>";
+            _extras.StatusText.text = line;
+        }
+        else if (_blockText == null && block > 0)
             main += $"  <color=#{ColorUtility.ToHtmlStringRGB(_blockColor)}>{blockLabel}</color>";
-        if (_statusText == null && status.Length > 0)
+        if (_extras == null && _statusText == null && status.Length > 0)
             main += $"  <color=#{ColorUtility.ToHtmlStringRGB(_statusColor)}>{status}</color>";
 
         if (_text != null) _text.text = main;

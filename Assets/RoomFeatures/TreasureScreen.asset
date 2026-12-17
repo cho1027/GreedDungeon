@@ -18,5 +18,6 @@ MonoBehaviour:
   chestClosed: {fileID: 2800000, guid: 56a5245f613b4e10ad777bed5046b159, type: 3}
   chestOpen: {fileID: 2800000, guid: cfddedfb26f344ca8cfe44ef8f8e67b8, type: 3}
   font: {fileID: 11400000, guid: 702e55e79a0da8741ae2b6b185d69c07, type: 2}
+  cardPreview: {fileID: 3325898665723229775, guid: c2e0f6a1d8b34c5d9e7f0a1b2c3d4e5f, type: 3}
   relicPool: []
   developmentMode: 0

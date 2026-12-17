@@ -40,6 +40,10 @@ public struct RunResult
 ///  - 적 사망 → 처치 수 +1 (EnemyHealth.AnyDied)
 ///  - 플레이어 사망 → 게임 오버
 ///  - 보스방(RoomType.Boss) 전투 종료 또는 Is Boss 인 적 사망 → 스테이지 클리어
+///    · 마지막 스테이지(Final Stage, 기본 3)가 아니면 StageCleared 이벤트 → 보스방에 포탈이 생기고,
+///      포탈에 들어가면 AdvanceStage() → StageStarted 이벤트 → DungeonGenerator2D 가 다음 스테이지 던전을 만든다
+///    · 마지막 스테이지면 판 클리어 (결과 화면)
+///  - 체력, 덱, 골드, 처치 수는 스테이지가 바뀌어도 그대로 이어진다
 /// </summary>
 [DefaultExecutionOrder(-1000)]
 public class GameManager : MonoBehaviour
@@ -81,13 +85,24 @@ public class GameManager : MonoBehaviour
     [Tooltip("다시하기 때 불러올 게임 씬. 비워두면 지금 씬을 다시 불러온다")]
     [SerializeField] private string _gameplayScene = "Main";
     [Tooltip("타이틀 씬. 비워두면 GoToTitle 은 게임 씬을 다시 불러온다")]
-    [SerializeField] private string _titleScene = "";
+    [SerializeField] private string _titleScene = "GD_YeJun_Title";
     [Tooltip("결과 씬. 비워두면 씬을 바꾸지 않고 RunEnded 이벤트만 보낸다 (결과 패널을 같은 씬에 둘 때)")]
     [SerializeField] private string _resultScene = "";
+
+    [Header("스테이지")]
+    [Tooltip("이 스테이지의 보스를 잡으면 판 클리어. 그 전 스테이지는 보스를 잡으면 다음 스테이지로 간다")]
+    [Min(1)][SerializeField] private int _finalStage = 3;
+    [Tooltip("다음 스테이지로 넘어갈 때 회복할 최대 체력 비율 (%). 0 = 회복 없음")]
+    [Range(0f, 100f)][SerializeField] private float _stageHealPercent = 0f;
 
     [Header("런 종료")]
     [Tooltip("보스 처치/사망 후 결과 화면을 띄우기까지 기다리는 시간 (초, 일시정지 영향 없음)")]
     [Min(0f)][SerializeField] private float _resultDelay = 1.0f;
+    [Tooltip("사망 후 결과를 알리고 나서, 화면이 어두워지기 시작할 때까지 기다리는 시간 (초). '사망' 글자를 보여 주는 시간")]
+    [Min(0f)][SerializeField] private float _deathHold = 1.6f;
+    [Tooltip("사망 후 화면이 검게 어두워지는 시간 / 타이틀에서 다시 밝아지는 시간 (초)")]
+    [Min(0.05f)][SerializeField] private float _deathFadeOut = 1.8f;
+    [Min(0.05f)][SerializeField] private float _deathFadeIn = 1.4f;
     [SerializeField] private UnityEvent _onStageCleared = new UnityEvent();
     [SerializeField] private UnityEvent _onGameOver = new UnityEvent();
 
@@ -95,6 +110,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private bool _log = true;
 
     private readonly List<CardData> _deck = new List<CardData>();
+    private readonly List<CardData> _removedCards = new List<CardData>(); // 이번 판에서 덱에서 뺀 카드 (상점 제거 등)
     private bool _healthInitialized;
     private float _runStartTime;
     private Coroutine _endRoutine;
@@ -103,6 +119,11 @@ public class GameManager : MonoBehaviour
     private PlayerHealth _playerHealth;
     private BattleTurnManager _battle;
     private GridPlayer _player;
+    private RoomTransitionController _roomController;
+
+    // 이어하기: 게임 화면이 열리면 카드 에셋을 찾아 덱을 채운다 (타이틀에는 카드 에셋이 없다)
+    private List<string> _pendingDeckKeys;
+    private List<string> _pendingRemovedKeys;
 
     // ───────────────────────── 상태 ─────────────────────────
 
@@ -111,7 +132,14 @@ public class GameManager : MonoBehaviour
     public int Gold { get; private set; }
     public int KillCount { get; private set; }
     public int Stage { get; private set; } = 1;
+    public int FinalStage => _finalStage;
+    public bool IsFinalStage => Stage >= _finalStage;
+
+    /// <summary>이번 스테이지 보스를 잡아 다음 스테이지로 갈 수 있는 상태 (포탈 대기)</summary>
+    public bool IsStageCleared { get; private set; }
     public IReadOnlyList<CardData> Deck => _deck;
+    /// <summary>이번 판에서 덱에서 제거한 카드 (클리어 화면에 보여 준다)</summary>
+    public IReadOnlyList<CardData> RemovedCards => _removedCards;
 
     public bool IsRunOver { get; private set; }
     public RunResult LastResult { get; private set; }
@@ -126,6 +154,12 @@ public class GameManager : MonoBehaviour
 
     /// <summary>새 판 시작 (게임 시작, 다시하기)</summary>
     public event Action RunStarted;
+
+    /// <summary>마지막이 아닌 스테이지의 보스를 잡았을 때 (인자: 클리어한 스테이지). 보스방에 포탈을 띄운다</summary>
+    public event Action<int> StageCleared;
+
+    /// <summary>다음 스테이지가 시작될 때 (인자: 새 스테이지 번호). 던전을 새로 만든다</summary>
+    public event Action<int> StageStarted;
 
     /// <summary>
     /// 판이 끝났을 때 (클리어/게임오버). 결과 화면은 여기에 연결한다.
@@ -173,6 +207,7 @@ public class GameManager : MonoBehaviour
 
     private void OnApplicationQuit()
     {
+        if (_instance == this) SaveSystem.Save(); // 게임 중에 창을 닫아도 이어할 수 있게
         _quitting = true;
     }
 
@@ -183,8 +218,70 @@ public class GameManager : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        ResolvePendingDeck();
         BindScene();
     }
+
+    // ───────────────────────── 저장 / 이어하기 ─────────────────────────
+
+    /// <summary>타이틀의 이어하기: 저장된 값으로 판을 되돌리고 게임 화면을 불러온다. 저장이 없거나 읽지 못하면 false</summary>
+    public bool ContinueRun()
+    {
+        RunSave save = SaveSystem.Load();
+        if (save == null) return false;
+
+        StartNewRun();
+
+        Stage = Mathf.Clamp(save.stage, 1, _finalStage);
+        IsStageCleared = save.stageCleared;
+        MaxHealth = Mathf.Max(1, save.maxHp);
+        CurrentHealth = Mathf.Clamp(save.hp, 1, MaxHealth);
+        _healthInitialized = true;
+        Gold = Mathf.Max(0, save.gold);
+        KillCount = Mathf.Max(0, save.kills);
+        _runStartTime = Time.time - Mathf.Max(0f, save.playTime);
+        _deck.Clear();
+        _pendingDeckKeys = save.deck ?? new List<string>();
+        _pendingRemovedKeys = save.removed;
+
+        SaveSystem.SetPending(save);
+        if (_log) Debug.Log($"[GameManager] 이어하기: {Stage}스테이지, 체력 {CurrentHealth}/{MaxHealth}, 카드 {save.deck?.Count ?? 0}장", this);
+
+        HealthChanged?.Invoke(CurrentHealth, MaxHealth);
+        GoldChanged?.Invoke(Gold);
+        KillCountChanged?.Invoke(KillCount);
+
+        Time.timeScale = 1f;
+        LoadScene(string.IsNullOrEmpty(_gameplayScene) ? SceneManager.GetActiveScene().name : _gameplayScene);
+        return true;
+    }
+
+    private void ResolvePendingDeck()
+    {
+        if (_pendingDeckKeys == null) return;
+        if (FindAnyObjectByType<DungeonGenerator2D>() == null) return; // 게임 화면이 아니면 기다린다
+
+        _deck.Clear();
+        _deck.AddRange(SaveSystem.ResolveDeck(_pendingDeckKeys));
+        _pendingDeckKeys = null;
+        _removedCards.Clear();
+        if (_pendingRemovedKeys != null) _removedCards.AddRange(SaveSystem.ResolveDeck(_pendingRemovedKeys));
+        _pendingRemovedKeys = null;
+        DeckChanged?.Invoke();
+    }
+
+    /// <summary>설정의 '저장 후 종료': 저장하고 화면을 어둡게 하며 타이틀로</summary>
+    public bool SaveAndQuitToTitle()
+    {
+        if (IsRunOver) return false;
+        bool saved = SaveSystem.Save();
+        Time.timeScale = 1f;
+        GameBgm.FadeOutAll(0.8f);
+        ScreenFader.Transition(0.8f, 0.9f, GoToTitle);
+        return saved;
+    }
+
+    private void OnRoomEntered(DungeonRoom room) => SaveSystem.Save();
 
     // ───────────────────────── 런 시작 / 초기화 ─────────────────────────
 
@@ -200,6 +297,7 @@ public class GameManager : MonoBehaviour
         IsRunOver = false;
         LastResult = default;
         Stage = 1;
+        IsStageCleared = false;
         KillCount = 0;
         Gold = _startGold;
         _runStartTime = Time.time;
@@ -217,6 +315,9 @@ public class GameManager : MonoBehaviour
         }
 
         _deck.Clear();
+        _removedCards.Clear();
+        _pendingDeckKeys = null;
+        _pendingRemovedKeys = null;
         AddEntries(_startingDeck);
 
         if (_log) Debug.Log("[GameManager] 새 판 시작", this);
@@ -276,13 +377,16 @@ public class GameManager : MonoBehaviour
         PlayerHealth health = FindAnyObjectByType<PlayerHealth>();
         BattleTurnManager battle = FindAnyObjectByType<BattleTurnManager>();
         GridPlayer player = FindAnyObjectByType<GridPlayer>();
+        RoomTransitionController roomController = FindAnyObjectByType<RoomTransitionController>();
 
-        if (health == _playerHealth && battle == _battle && player == _player) return;
+        if (health == _playerHealth && battle == _battle && player == _player && roomController == _roomController) return;
 
         UnbindScene();
         _playerHealth = health;
         _battle = battle;
         _player = player;
+        _roomController = roomController;
+        if (_roomController != null) _roomController.RoomEntered += OnRoomEntered; // 방에 들어갈 때마다 자동 저장
 
         if (_playerHealth != null)
         {
@@ -318,10 +422,13 @@ public class GameManager : MonoBehaviour
 
         if (_battle != null)
             _battle.CombatEnded -= OnCombatEnded;
+        if (_roomController != null)
+            _roomController.RoomEntered -= OnRoomEntered;
 
         _playerHealth = null;
         _battle = null;
         _player = null;
+        _roomController = null;
     }
 
     private void OnPlayerHealthChanged(int current, int max)
@@ -342,6 +449,7 @@ public class GameManager : MonoBehaviour
     {
         if (_battle.Economy == null && room != null && room.Data != null && room.Data.RoomType == RoomType.Boss)
             NotifyBossDefeated();
+        SaveSystem.Save(); // 전투가 끝날 때마다 자동 저장 (판이 끝났으면 저장하지 않는다)
     }
 
     private void OnEnemyDied(EnemyHealth enemy)
@@ -394,6 +502,12 @@ public class GameManager : MonoBehaviour
     public void AddGold(int amount)
     {
         if (amount <= 0) return;
+        if (RelicEffects.BlocksGold)
+        {
+            // 보스 유물 '주인 잃은 금관': 더 이상 골드를 얻지 못한다
+            if (_log) Debug.Log($"[GameManager] 골드 +{amount} 무시 (주인 잃은 금관)", this);
+            return;
+        }
         Gold += amount;
         if (_log) Debug.Log($"[GameManager] 골드 +{amount} → {Gold}", this);
         GoldChanged?.Invoke(Gold);
@@ -424,10 +538,14 @@ public class GameManager : MonoBehaviour
         DeckChanged?.Invoke();
     }
 
-    /// <summary>덱에서 카드 한 장 제거 (상점 카드 제거). 없으면 false</summary>
-    public bool RemoveCard(CardData card)
+    /// <summary>
+    /// 덱에서 카드 한 장 제거 (상점 카드 제거). 없으면 false.
+    /// recordAsRemoved: 클리어 화면의 '제거한 카드' 에 남길지 (강화·변환처럼 다른 카드로 바꾸는 것은 false)
+    /// </summary>
+    public bool RemoveCard(CardData card, bool recordAsRemoved = true)
     {
         if (card == null || !_deck.Remove(card)) return false;
+        if (recordAsRemoved) _removedCards.Add(card);
         if (_log) Debug.Log($"[GameManager] 덱에서 '{card.CardName}' 제거 ({_deck.Count}장)", this);
         DeckChanged?.Invoke();
         return true;
@@ -456,10 +574,41 @@ public class GameManager : MonoBehaviour
 
     // ───────────────────────── 런 종료 ─────────────────────────
 
-    /// <summary>보스를 쓰러뜨렸을 때 (중복 호출 안전)</summary>
+    /// <summary>
+    /// 보스를 쓰러뜨렸을 때 (중복 호출 안전).
+    /// 마지막 스테이지면 판 클리어, 아니면 StageCleared 이벤트 (포탈 → AdvanceStage)
+    /// </summary>
     public void NotifyBossDefeated()
     {
-        EndRun(RunOutcome.Cleared);
+        if (IsRunOver) return;
+
+        if (IsFinalStage)
+        {
+            EndRun(RunOutcome.Cleared);
+            return;
+        }
+
+        if (IsStageCleared) return;
+        IsStageCleared = true;
+        if (_log) Debug.Log($"[GameManager] {Stage}스테이지 클리어 → 보스방 포탈로 다음 스테이지", this);
+        StageCleared?.Invoke(Stage);
+    }
+
+    /// <summary>
+    /// 다음 스테이지로 넘어간다 (보스방 포탈). 체력·덱·골드는 그대로고, 던전만 새로 만들어진다.
+    /// 보스를 잡지 않았거나 마지막 스테이지면 아무것도 하지 않는다 (디버그는 force).
+    /// </summary>
+    public void AdvanceStage(bool force = false)
+    {
+        if (IsRunOver || IsFinalStage) return;
+        if (!IsStageCleared && !force) return;
+
+        Stage++;
+        IsStageCleared = false;
+        if (_stageHealPercent > 0f) HealPercent(_stageHealPercent);
+
+        if (_log) Debug.Log($"[GameManager] {Stage}스테이지 시작", this);
+        StageStarted?.Invoke(Stage);
     }
 
     /// <summary>판을 끝낸다. 플레이어 입력과 턴 진행을 멈추고, 잠시 뒤 결과를 알린다</summary>
@@ -467,6 +616,7 @@ public class GameManager : MonoBehaviour
     {
         if (IsRunOver || outcome == RunOutcome.None) return;
         IsRunOver = true;
+        SaveSystem.Delete(); // 죽거나 클리어하면 이어하기는 없다
 
         LastResult = new RunResult
         {
@@ -498,7 +648,16 @@ public class GameManager : MonoBehaviour
         RunEnded?.Invoke(LastResult);
 
         if (!string.IsNullOrEmpty(_resultScene))
+        {
             LoadScene(_resultScene);
+        }
+        else if (outcome == RunOutcome.GameOver)
+        {
+            // 사망: '사망' 글자를 잠깐 보여 주고 → 화면·배경음이 서서히 꺼지며 타이틀로 → 타이틀에서 서서히 밝아짐
+            if (_deathHold > 0f) yield return new WaitForSecondsRealtime(_deathHold);
+            GameBgm.FadeOutAll(_deathFadeOut);
+            ScreenFader.Transition(_deathFadeOut, _deathFadeIn, GoToTitle);
+        }
     }
 
     // ───────────────────────── 디버그 (컴포넌트 우클릭) ─────────────────────────
@@ -506,8 +665,11 @@ public class GameManager : MonoBehaviour
     [ContextMenu("Debug/골드 +50")]
     private void DebugGold() => AddGold(50);
 
-    [ContextMenu("Debug/스테이지 클리어")]
+    [ContextMenu("Debug/판 클리어")]
     private void DebugClear() => EndRun(RunOutcome.Cleared);
+
+    [ContextMenu("Debug/다음 스테이지로")]
+    private void DebugNextStage() => AdvanceStage(true);
 
     [ContextMenu("Debug/게임 오버")]
     private void DebugGameOver() => EndRun(RunOutcome.GameOver);

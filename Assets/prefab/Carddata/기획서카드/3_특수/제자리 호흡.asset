@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a8c7526830c282429b19f2ad0c86711, type: 3}
+  m_Name: "\uC81C\uC790\uB9AC \uD638\uD761"
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  _designId: still_breath
+  _upgraded: 0
+  _cardName: "\uC81C\uC790\uB9AC \uD638\uD761"
+  _cost: 0
+  _artwork: {fileID: 21300000, guid: dfbf6ee73588419da744f2fc874be8fa, type: 3}
+  _description: "[\uC2A4\uD0AC] \uBC84\uD2F0\uAE30: \uC774\uBC88 \uD134\uC5D0 \uC774\uB3D9\uD558\uC9C0 \uC54A\uC558\uB2E4\uBA74 \uD589\uB3D9 \uC790\uC6D0 +1."
+  _effects: []
+  _plannedCard: 0
+  _innate: 0
+  _exhaust: 0
+  _retain: 0
+  _ethereal: 0
+  _lethalEffects: []

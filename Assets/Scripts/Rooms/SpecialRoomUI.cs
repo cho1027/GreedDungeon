@@ -2,10 +2,20 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>휴식·보물방 전용 화면. 보상 상태는 RoomUsageData에만 저장하고 UI는 그 상태를 표시합니다.</summary>
+/// <summary>
+/// 휴식·보물방 전용 화면. 보상 상태는 RoomUsageData에만 저장하고 UI는 그 상태를 표시합니다.
+///  - 휴식방: 모닥불을 켜고 회복(최대 체력 30%) 또는 강화 중 하나. 보스 유물(흡혈귀의 성배 / 깨진 모루)이 있으면 막힌다
+///  - 보물방: 상자를 열면 카드 3장 중 1장 (건너뛰기 가능). 유물은 보스 처치 보상으로 옮겼다
+/// </summary>
 public class SpecialRoomUI : MonoBehaviour
 {
     public bool Closed { get; private set; }
+    private const float CardScale = 1.3f;
+    private const float CardSpacing = 330f;
+    private static readonly Color ButtonColor = new Color(.2f, .13f, .08f, 1);
+    private static readonly Color DoneColor = new Color(.08f, .08f, .08f, 1);
+    private static readonly Color PickedColor = new Color(.45f, .28f, .08f, 1);
+
     private SpecialRoomTrigger config;
     private RoomContext context;
     private RoomUsageData state;
@@ -44,91 +54,133 @@ public class SpecialRoomUI : MonoBehaviour
         // 이전 버튼은 즉시 비활성화하여 같은 프레임의 중복 클릭을 막습니다.
         foreach (Transform child in panel) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
         Text(config.treasure ? "보물방" : "휴식방", new Vector2(0,450), new Vector2(1300,80), 42);
-        Texture2D art = config.treasure ? (state.activated ? config.chestOpen : config.chestClosed)
-            : (state.activated ? config.campfireLit : config.campfireUnlit);
-        bool unlitPlaceholder = !config.treasure && !state.activated && art == null;
-        if (unlitPlaceholder) art = config.campfireLit;
-        if (art != null)
-        {
-            var image = Element("Room art", panel, new Vector2(0,140), new Vector2(900,506));
-            var raw = image.gameObject.AddComponent<RawImage>(); raw.texture = art;
-            raw.color = unlitPlaceholder ? new Color(0.16f,0.16f,0.16f,1) : Color.white;
-            raw.raycastTarget = false;
-            // 상태별 원본 해상도가 조금 달라도 같은 영역에 표시하여 전환 시 크기 변화를 막습니다.
-            Texture2D layoutArt = config.treasure ? (config.chestOpen != null ? config.chestOpen : art)
-                : (config.campfireLit != null ? config.campfireLit : art);
-            float aspect = (float)layoutArt.width / layoutArt.height;
-            image.sizeDelta = aspect >= 900f/506f ? new Vector2(900,900/aspect) : new Vector2(506*aspect,506);
-        }
-        else Text(state.activated ? "열린 상자 (임시 표시)" : "닫힌 상자 (임시 표시)",
-            new Vector2(0,150),new Vector2(1000,180),48);
 
-        string status = notice ?? state.result;
-        if (string.IsNullOrEmpty(status)) status = state.completed ? "이미 이용한 방입니다." :
-            state.activated ? (config.treasure && state.offers.Count == 0 ? "상자를 열었습니다. 유물은 추후 추가됩니다." : "보상 하나를 선택하세요.") : config.treasure ? "상자를 열어 보상을 확인하세요." : "모닥불에 불을 붙이세요.";
-        if (state.completed) status = "이미 이용한 방입니다. " + state.result;
-        Text(status,new Vector2(0,-150),new Vector2(1600,100),28);
-        if (!state.completed)
-        {
-            if (!state.activated) Button(config.treasure ? "상자 열기" : "불 붙이기",new Vector2(0,-270),new Vector2(500,80),() =>
-            {
-                state.activated = true;
-                if (config.treasure && config.relicPool != null && config.relicPool.Length > 0)
-                    TreasureRoomController.Prepare(state,config.relicPool,RoomRunData.Relics,config.developmentMode);
-                Render();
-            });
-            else if (!config.treasure)
-            {
-                Button("최대 체력의 30% 회복",new Vector2(-310,-270),new Vector2(560,90),() =>
-                {
-                    if (!RestRoomController.Recover(state,context.Player.GetComponent<PlayerHealth>())) notice="살아 있는 플레이어의 PlayerHealth가 필요합니다.";
-                    Render();
-                });
-                Button("강화",new Vector2(310,-270),new Vector2(560,90),() =>
-                {
-                    var upgrade = context.Player.GetComponent<IRestRoomUpgrade>();
-                    RestRoomController.Upgrade(state,context.Player,upgrade); Render();
-                });
-            }
-            else
-            {
-                RenderOffers();
-            }
-        }
-        if (state.completed && config.treasure) RenderOffers();
+        if (config.treasure) RenderTreasure();
+        else RenderRest();
+
         Button(state.completed ? "던전으로 돌아가기" : "나가기 (선택 상태 유지)",new Vector2(0,-470),new Vector2(650,70),()=> Closed=true);
     }
 
-    // 선택 후에도 세 슬롯을 유지하여 획득한 항목과 포기한 항목을 구분합니다.
-    private void RenderOffers()
+    // ───────────────────────── 휴식방 ─────────────────────────
+
+    private void RenderRest()
     {
-        if (state.offers.Count != 3)
+        Texture2D art = state.activated ? config.campfireLit : config.campfireUnlit;
+        bool unlitPlaceholder = !state.activated && art == null;
+        if (unlitPlaceholder) art = config.campfireLit;
+        ShowArt(art, config.campfireLit, unlitPlaceholder);
+
+        string status = notice ?? state.result;
+        if (string.IsNullOrEmpty(status)) status = state.completed ? "이미 이용한 방입니다." :
+            state.activated ? "보상 하나를 선택하세요." : "모닥불에 불을 붙이세요.";
+        if (state.completed) status = "이미 이용한 방입니다. " + state.result;
+        Text(status,new Vector2(0,-150),new Vector2(1600,100),28);
+
+        if (state.completed) return;
+        if (!state.activated)
         {
-            string message = config.relicPool == null || config.relicPool.Length == 0
-                ? "아직 준비된 유물이 없습니다. 보상은 지급되지 않습니다."
-                : "선택 가능한 유물 데이터 3개가 필요합니다.";
-            Text(message,new Vector2(0,-280),new Vector2(1300,100),26);
+            Button("불 붙이기",new Vector2(0,-270),new Vector2(500,80),() => { state.activated = true; GameSfx.Play(Sfx.BonfireLight); Render(); });
             return;
         }
-        for (int i=0; i<3; i++)
+
+        bool healBlocked = RelicEffects.BlocksRestHeal;
+        var heal = Button(healBlocked ? "회복 불가 (흡혈귀의 성배)" : "최대 체력의 30% 회복",new Vector2(-310,-270),new Vector2(560,90),() =>
         {
-            int index=i;
-            RelicData relic=state.offers[i];
-            string label=relic != null ? $"{relic.relicName}\n{relic.description}" : "유물 데이터 없음";
-            bool selected = relic != null && relic.relicId == state.selectedRelicId;
-            if (relic != null && relic.developmentOnly) label="[개발용·효과 없음]\n"+label;
-            if (state.completed) label=(selected ? "[획득]\n" : "[선택하지 않음]\n")+label;
-            var button=Button(label,new Vector2((i-1)*560,-300),new Vector2(520,210),() =>
-            { TreasureRoomController.Choose(state,index,RoomRunData.Relics); Render(); });
-            button.interactable = !state.completed && RoomRunData.Relics.CanAcquire(relic) &&
-                (!relic.developmentOnly || config.developmentMode);
-            if(state.completed) button.GetComponent<Image>().color = selected ? new Color(.45f,.28f,.08f) : new Color(.08f,.08f,.08f);
-            if(relic != null && relic.icon != null)
+            if (!RestRoomController.Recover(state,context.Player.GetComponent<PlayerHealth>()) && string.IsNullOrEmpty(state.result))
+                notice="살아 있는 플레이어의 PlayerHealth가 필요합니다.";
+            Render();
+        });
+        heal.interactable = !healBlocked;
+
+        bool upgradeBlocked = RelicEffects.BlocksRestUpgrade;
+        var up = Button(upgradeBlocked ? "강화 불가 (깨진 모루)" : "강화",new Vector2(310,-270),new Vector2(560,90),() =>
+        {
+            var upgrade = context.Player.GetComponent<IRestRoomUpgrade>();
+            RestRoomController.Upgrade(state,context.Player,upgrade); Render();
+        });
+        up.interactable = !upgradeBlocked;
+    }
+
+    // ───────────────────────── 보물방 (카드 3장 중 1장) ─────────────────────────
+
+    private void RenderTreasure()
+    {
+        if (!state.activated)
+        {
+            ShowArt(config.chestClosed, config.chestOpen, false);
+            Text(notice ?? "상자를 열어 보상을 확인하세요.",new Vector2(0,-150),new Vector2(1600,100),28);
+            Button("상자 열기",new Vector2(0,-270),new Vector2(500,80),() =>
             {
-                var icon=Element("Relic icon",button.transform,new Vector2(-200,55),new Vector2(60,60));
-                var image=icon.gameObject.AddComponent<Image>();image.sprite=relic.icon;image.preserveAspect=true;image.raycastTarget=false;
-            }
+                TreasureRoomController.Prepare(state, FindFirstObjectByType<RoomEconomy>());
+                GameSfx.Play(Sfx.ChestOpen);
+                Render();
+            });
+            return;
         }
+
+        int count = state.cardOffers.Count;
+        if (count == 0)
+        {
+            ShowArt(config.chestOpen, config.chestOpen, false);
+            Text(state.result ?? "상자가 비어 있습니다.",new Vector2(0,-150),new Vector2(1600,100),28);
+            return;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            int index = i;
+            CardData card = state.cardOffers[i];
+            float x = (i - (count - 1) * 0.5f) * CardSpacing;
+            bool picked = state.completed && state.pickedCardIndex == i;
+            ShowCard(card, new Vector2(x, 90), state.completed && !picked);
+
+            string label = !state.completed ? "가져가기" : picked ? "획득" : "선택하지 않음";
+            var take = Button(label, new Vector2(x, -130), new Vector2(260, 64), () =>
+            {
+                TreasureRoomController.Choose(state, index);
+                Render();
+            });
+            take.interactable = !state.completed;
+            if (state.completed) take.GetComponent<Image>().color = picked ? PickedColor : DoneColor;
+        }
+
+        string status = state.completed ? state.result : "카드 한 장을 고르세요.";
+        Text(status,new Vector2(0,-225),new Vector2(1600,70),28);
+
+        if (!state.completed)
+            Button("건너뛰기",new Vector2(0,-320),new Vector2(400,70),() => { TreasureRoomController.Skip(state); Render(); });
+    }
+
+    // ───────────────────────── 그리기 도우미 ─────────────────────────
+
+    private void ShowArt(Texture2D art, Texture2D layoutArt, bool dim)
+    {
+        if (art == null) return;
+        var image = Element("Room art", panel, new Vector2(0,140), new Vector2(900,506));
+        var raw = image.gameObject.AddComponent<RawImage>(); raw.texture = art;
+        raw.color = dim ? new Color(0.16f,0.16f,0.16f,1) : Color.white;
+        raw.raycastTarget = false;
+        // 상태별 원본 해상도가 조금 달라도 같은 영역에 표시하여 전환 시 크기 변화를 막습니다.
+        Texture2D layout = layoutArt != null ? layoutArt : art;
+        float aspect = (float)layout.width / layout.height;
+        image.sizeDelta = aspect >= 900f/506f ? new Vector2(900,900/aspect) : new Vector2(506*aspect,506);
+    }
+
+    private void ShowCard(CardData card, Vector2 pos, bool dim)
+    {
+        if (card == null) return;
+        if (config.cardPreview != null)
+        {
+            CardDisplay view = Instantiate(config.cardPreview, panel);
+            var rect = (RectTransform)view.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+            rect.anchoredPosition = pos;
+            rect.localScale = Vector3.one * CardScale;
+            view.Show(card);
+            if (dim) view.gameObject.AddComponent<CanvasGroup>().alpha = .35f;
+            return;
+        }
+        Text($"<b>{card.CardName}</b> ({card.CostLabel})\n<size=20>{card.Description}</size>", pos, new Vector2(300, 300), 26);
     }
 
     private RectTransform Element(string name, Transform parent, Vector2 pos, Vector2 size)
@@ -144,8 +196,10 @@ public class SpecialRoomUI : MonoBehaviour
     }
     private Button Button(string label,Vector2 pos,Vector2 size,UnityEngine.Events.UnityAction action)
     {
-        var rect=Element(label,panel,pos,size);rect.gameObject.AddComponent<Image>().color=new Color(.2f,.13f,.08f,1);
-        var button=rect.gameObject.AddComponent<Button>();button.onClick.AddListener(action);
+        var rect=Element(label,panel,pos,size);rect.gameObject.AddComponent<Image>().color=ButtonColor;
+        var button=rect.gameObject.AddComponent<Button>();
+        button.onClick.AddListener(() => GameSfx.Play(Sfx.UiClick));
+        button.onClick.AddListener(action);
         Text(label,Vector2.zero,size-new Vector2(35,15),25,rect);return button;
     }
 }

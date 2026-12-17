@@ -1,14 +1,14 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>RoomData ·Î »ı¼ºµÈ ¹°Ã¼(¸ó½ºÅÍ, »óÀÚ µî)¿¡ ºÙÀÌ¸é »ı¼º Á÷ÈÄ ÀÚ±â ÁÂÇ¥¸¦ ¾Ë·ÁÁØ´Ù</summary>
+/// <summary>RoomData ë¡œ ìƒì„±ëœ ë¬¼ì²´(ëª¬ìŠ¤í„°, ìƒì ë“±)ì— ë¶™ì´ë©´ ìƒì„± ì§í›„ ìê¸° ì¢Œí‘œë¥¼ ì•Œë ¤ì¤€ë‹¤</summary>
 public interface IRoomSpawned
 {
     void OnRoomSpawned(DungeonRoom room, Vector2Int cell, RoomSpawnEntry entry);
 }
 
-/// <summary>¹æÀÌ »ı¼ºÇØ µĞ ¹°Ã¼ ±â·Ï</summary>
+/// <summary>ë°©ì´ ìƒì„±í•´ ë‘” ë¬¼ì²´ ê¸°ë¡</summary>
 public class SpawnedEntity
 {
     public GameObject Object;
@@ -19,19 +19,19 @@ public class SpawnedEntity
 [RequireComponent(typeof(RoomGrid))]
 public class DungeonRoom : MonoBehaviour
 {
-    [Header("ÃâÀÔ±¸ ¿ÀºêÁ§Æ®")]
+    [Header("ì¶œì…êµ¬ ì˜¤ë¸Œì íŠ¸")]
     [SerializeField] private GameObject northDoor;
     [SerializeField] private GameObject southDoor;
     [SerializeField] private GameObject eastDoor;
     [SerializeField] private GameObject westDoor;
 
-    [Header("¹æ ³»¿ë µ¥ÀÌÅÍ")]
+    [Header("ë°© ë‚´ìš© ë°ì´í„°")]
     [SerializeField] private RoomData _data;
 
     private RoomGrid _grid;
     private readonly List<SpawnedEntity> _spawned = new List<SpawnedEntity>();
 
-    /// <summary>ÀÌ ¹æÀÇ ÀÌµ¿ ÆÇÁ¤¿ë ±×¸®µå</summary>
+    /// <summary>ì´ ë°©ì˜ ì´ë™ íŒì •ìš© ê·¸ë¦¬ë“œ</summary>
     public RoomGrid Grid
     {
         get
@@ -43,19 +43,33 @@ public class DungeonRoom : MonoBehaviour
 
     public RoomData Data => _data;
 
-    /// <summary>´øÀü ÀüÃ¼ ¸Ê¿¡¼­ÀÇ Ä­ ÁÂÇ¥ (»ı¼º±â°¡ ¼³Á¤)</summary>
+    /// <summary>ë˜ì „ ì „ì²´ ë§µì—ì„œì˜ ì¹¸ ì¢Œí‘œ (ìƒì„±ê¸°ê°€ ì„¤ì •)</summary>
     public Vector2Int MapCell { get; private set; }
 
     public bool IsVisited { get; private set; }
     public bool IsCleared { get; private set; }
     public IReadOnlyList<SpawnedEntity> Spawned => _spawned;
 
-    /// <summary>¹æÀÌ Å¬¸®¾îµÇ¾úÀ» ¶§</summary>
+    /// <summary>ë°©ì´ í´ë¦¬ì–´ë˜ì—ˆì„ ë•Œ</summary>
     public event Action<DungeonRoom> Cleared;
 
     public void SetMapCell(Vector2Int cell)
     {
         MapCell = cell;
+    }
+
+    /// <summary>
+    /// ë°© ë‚´ìš© ë°ì´í„°ë¥¼ ë°”ê¾¼ë‹¤ (ìŠ¤í…Œì´ì§€ë§ˆë‹¤ ê°™ì€ ë°© í”„ë¦¬íŒ¹ì— ë‹¤ë¥¸ ëª¬ìŠ¤í„°ë¥¼ ë„£ì„ ë•Œ, DungeonGenerator2D ê°€ í˜¸ì¶œ).
+    /// ì²˜ìŒ ë°©ë¬¸í•˜ê¸° ì „ì—ë§Œ ë°”ê¿€ ìˆ˜ ìˆë‹¤.
+    /// </summary>
+    public void SetData(RoomData data)
+    {
+        if (IsVisited)
+        {
+            Debug.LogWarning($"{name}: ì´ë¯¸ ë°©ë¬¸í•œ ë°©ì˜ ë°ì´í„°ëŠ” ë°”ê¿€ ìˆ˜ ì—†ìŠµë‹ˆë‹¤.", this);
+            return;
+        }
+        _data = data;
     }
 
     public void SetDoor(bool north, bool south, bool east, bool west)
@@ -72,15 +86,15 @@ public class DungeonRoom : MonoBehaviour
         if (westDoor != null)
             westDoor.SetActive(west);
 
-        // ÀÌµ¿ ÆÇÁ¤¿¡µµ °°Àº Á¤º¸¸¦ Àû¿ë (¿­¸° ¹®¸¸ Åë°ú °¡´É)
+        // ì´ë™ íŒì •ì—ë„ ê°™ì€ ì •ë³´ë¥¼ ì ìš© (ì—´ë¦° ë¬¸ë§Œ í†µê³¼ ê°€ëŠ¥)
         Grid.SetDoors(north, south, east, west);
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ ¹æ¹® / »ı¼º / Å¬¸®¾î ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ë°©ë¬¸ / ìƒì„± / í´ë¦¬ì–´ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     /// <summary>
-    /// ¹æ¿¡ Ã³À½ ¹æ¹®ÇÒ ¶§ ³»¿ëÀ» »ı¼ºÇÑ´Ù.
-    /// Ã³À½ÀÌ¸é true, ÀÌ¹Ì ¹æ¹®Çß´ø ¹æÀÌ¸é false (´Ù½Ã »ı¼ºÇÏÁö ¾Ê´Â´Ù)
+    /// ë°©ì— ì²˜ìŒ ë°©ë¬¸í•  ë•Œ ë‚´ìš©ì„ ìƒì„±í•œë‹¤.
+    /// ì²˜ìŒì´ë©´ true, ì´ë¯¸ ë°©ë¬¸í–ˆë˜ ë°©ì´ë©´ false (ë‹¤ì‹œ ìƒì„±í•˜ì§€ ì•ŠëŠ”ë‹¤)
     /// </summary>
     public bool Visit()
     {
@@ -95,22 +109,41 @@ public class DungeonRoom : MonoBehaviour
         return true;
     }
 
-    private void SpawnContents()
+    /// <summary>
+    /// ì„¸ì´ë¸Œë¥¼ ë¶ˆëŸ¬ì˜¬ ë•Œ: ì´ë¯¸ í´ë¦¬ì–´í•œ ë°©ìœ¼ë¡œ ë˜ëŒë¦°ë‹¤.
+    /// ì „íˆ¬ë°©ì€ ëª¬ìŠ¤í„°ë¥¼ ë¹¼ê³ (ì¥ì• ë¬¼ ë“±ì€ ë§Œë“ ë‹¤) í´ë¦¬ì–´ ì²˜ë¦¬, íŠ¹ìˆ˜ë°©(ë“¤ì–´ê°€ë©´ ë°”ë¡œ í´ë¦¬ì–´)ì€ í‰ì†Œì²˜ëŸ¼ ë°©ë¬¸.
+    /// </summary>
+    public void RestoreCleared()
+    {
+        if (IsVisited) return;
+        if (_data == null || _data.ClearedOnEnter)
+        {
+            Visit();
+            return;
+        }
+
+        IsVisited = true;
+        SpawnContents(true);
+        SetCleared();
+    }
+
+    private void SpawnContents(bool skipMonsters = false)
     {
         if (_data == null) return;
 
         foreach (RoomSpawnEntry entry in _data.Spawns)
         {
             if (entry == null || entry.prefab == null) continue;
+            if (skipMonsters && entry.kind == RoomSpawnKind.Monster) continue;
 
             if (!Grid.InBounds(entry.cell))
             {
-                Debug.LogWarning($"{name}: »ı¼º ÁÂÇ¥ {entry.cell} °¡ ¹Ù´Ú ¹üÀ§¸¦ ¹ş¾î³ª °Ç³Ê¶İ´Ï´Ù.", this);
+                Debug.LogWarning($"{name}: ìƒì„± ì¢Œí‘œ {entry.cell} ê°€ ë°”ë‹¥ ë²”ìœ„ë¥¼ ë²—ì–´ë‚˜ ê±´ë„ˆëœë‹ˆë‹¤.", this);
                 continue;
             }
 
             if (IsDoorFrontCell(entry.cell))
-                Debug.LogWarning($"{name}: »ı¼º ÁÂÇ¥ {entry.cell} ´Â ¹® ¹Ù·Î ¾Õ Ä­ÀÌ¶ó ÀÔÀåÀÌ ¸·Èú ¼ö ÀÖ½À´Ï´Ù.", this);
+                Debug.LogWarning($"{name}: ìƒì„± ì¢Œí‘œ {entry.cell} ëŠ” ë¬¸ ë°”ë¡œ ì• ì¹¸ì´ë¼ ì…ì¥ì´ ë§‰í ìˆ˜ ìˆìŠµë‹ˆë‹¤.", this);
 
             GameObject go = Instantiate(entry.prefab, Grid.GridToWorld(entry.cell), Quaternion.identity, transform);
 
@@ -124,6 +157,16 @@ public class DungeonRoom : MonoBehaviour
 
             foreach (IRoomSpawned callback in go.GetComponentsInChildren<IRoomSpawned>())
                 callback.OnRoomSpawned(this, entry.cell, entry);
+
+            // ìƒìÂ·ì¥ì• ë¬¼Â·ì†Œí’ˆë„ ì–´ë‘ìš´ ë°”ë‹¥ì—ì„œ ì˜ ë³´ì´ê²Œ ë„¤ëª¨ ì¹¸ í‘œì‹œ (ëª¬ìŠ¤í„°ëŠ” EnemyController ê°€ ë¶™ì¸ë‹¤)
+            if (go != null && go.GetComponent<EnemyController>() == null)
+            {
+                switch (entry.kind)
+                {
+                    case RoomSpawnKind.Chest: CellBackdrop.Attach(go, CellBackdrop.Kind.Chest); break;
+                    case RoomSpawnKind.Prop: CellBackdrop.Attach(go, CellBackdrop.Kind.Prop); break;
+                }
+            }
         }
     }
 
@@ -136,7 +179,7 @@ public class DungeonRoom : MonoBehaviour
         return false;
     }
 
-    /// <summary>»ı¼ºµÈ ¹°Ã¼¸¦ Á¦°ÅÇÏ°í ¸·¾ÆµĞ Ä­À» Ç¬´Ù (¸ó½ºÅÍ Ã³Ä¡, »óÀÚ °³ºÀ µî)</summary>
+    /// <summary>ìƒì„±ëœ ë¬¼ì²´ë¥¼ ì œê±°í•˜ê³  ë§‰ì•„ë‘” ì¹¸ì„ í‘¼ë‹¤ (ëª¬ìŠ¤í„° ì²˜ì¹˜, ìƒì ê°œë´‰ ë“±)</summary>
     public void RemoveSpawned(GameObject go, bool destroy = true)
     {
         for (int i = 0; i < _spawned.Count; i++)
@@ -153,7 +196,7 @@ public class DungeonRoom : MonoBehaviour
         if (destroy && go != null) Destroy(go);
     }
 
-    /// <summary>¹æ Å¬¸®¾î Ã³¸®. Àá±ä ¹®ÀÌ Ç®¸®°í Cleared ÀÌº¥Æ®°¡ ¹ß»ıÇÑ´Ù</summary>
+    /// <summary>ë°© í´ë¦¬ì–´ ì²˜ë¦¬. ì ê¸´ ë¬¸ì´ í’€ë¦¬ê³  Cleared ì´ë²¤íŠ¸ê°€ ë°œìƒí•œë‹¤</summary>
     public void SetCleared()
     {
         if (IsCleared) return;
@@ -163,7 +206,7 @@ public class DungeonRoom : MonoBehaviour
         Cleared?.Invoke(this);
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ ¿¡µğÅÍ Ç¥½Ã ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ì—ë””í„° í‘œì‹œ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private void OnDrawGizmosSelected()
     {

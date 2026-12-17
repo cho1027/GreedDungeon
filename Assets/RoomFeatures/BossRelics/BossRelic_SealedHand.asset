@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d46e418248b40db9f88b3fae24f0394, type: 3}
+  m_Name: BossRelic_SealedHand
+  m_EditorClassIdentifier:
+  relicId: boss.sealed_hand
+  relicName: "\uBD09\uC778\uB41C \uC190"
+  description: "\uD134\uC774 \uB05D\uB098\uB3C4 \uC190\uD328\uB97C \uBC84\uB9AC\uC9C0 \uC54A\uB294\uB2E4.\n(\uC190\uD328\uAC00 \uAC00\uB4DD \uCC28\uBA74 \uC0C8\uB85C \uBF51\uC740 \uCE74\uB4DC\uB294 \uBC84\uB824\uC9C4\uB2E4)"
+  icon: {fileID: 21300000, guid: 2d6742ef45fd4d75905e7201bcbec8ae, type: 3}
+  rarity: Boss
+  effectType: SealedHand
+  effectValue: 0
+  developmentOnly: 0

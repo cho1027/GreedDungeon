@@ -1,9 +1,9 @@
-using System.Collections;
+ï»¿using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// ¿¹½Ã Æ®¸®°Å: Å¬¸®¾îµÇÁö ¾ÊÀº ¹æ¿¡ µé¾î¿À¸é ¹®À» Àá±×°í, ¹æÀÌ Å¬¸®¾îµÇ¸é(DungeonRoom.SetCleared) ÀÚµ¿À¸·Î Ç®¸°´Ù.
-/// ÀüÅõ¹æÀÇ RoomData > Enter Triggers ¿¡ ³Ö°í, Cleared On Enter ´Â ²¨µÎ¸é µÈ´Ù.
+/// ì˜ˆì‹œ íŠ¸ë¦¬ê±°: í´ë¦¬ì–´ë˜ì§€ ì•Šì€ ë°©ì— ë“¤ì–´ì˜¤ë©´ ë¬¸ì„ ì ê·¸ê³ , ë°©ì´ í´ë¦¬ì–´ë˜ë©´(DungeonRoom.SetCleared) ìë™ìœ¼ë¡œ í’€ë¦°ë‹¤.
+/// ì „íˆ¬ë°©ì˜ RoomData > Enter Triggers ì— ë„£ê³ , Cleared On Enter ëŠ” êº¼ë‘ë©´ ëœë‹¤.
 /// </summary>
 [CreateAssetMenu(menuName = "GridDungeon/Triggers/Lock Doors Until Cleared", fileName = "LockDoorsUntilCleared")]
 public class LockDoorsUntilClearedTrigger : RoomTrigger

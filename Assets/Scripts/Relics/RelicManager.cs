@@ -8,4 +8,8 @@ public class RelicManager
     public bool CanAcquire(RelicData relic) => relic != null &&
         !string.IsNullOrWhiteSpace(relic.relicId) && !owned.Contains(relic.relicId);
     public bool TryAcquire(RelicData relic) => CanAcquire(relic) && owned.Add(relic.relicId);
+    /// <summary>이 ID 의 유물을 가지고 있는지 (유물 효과는 RelicEffects 가 이걸로 판단)</summary>
+    public bool Has(string relicId) => !string.IsNullOrEmpty(relicId) && owned.Contains(relicId);
+    /// <summary>세이브를 불러올 때: 획득 연출 없이 ID 만 다시 넣는다</summary>
+    public void Restore(string relicId) { if (!string.IsNullOrWhiteSpace(relicId)) owned.Add(relicId); }
 }

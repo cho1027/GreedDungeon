@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fb22fb477841174eaa6d8840d59d7d8, type: 3}
+  m_Name: BloodGrub_Selector
+  m_EditorClassIdentifier: Assembly-CSharp::Ch23BloodGrubSelector
+  _phase1: {fileID: 11400000, guid: 6f089f2b6a193ba4f86d2b688f992764, type: 2}
+  _phase2: {fileID: 11400000, guid: 0abaf6e0f18c5c44b897982e14c717f9, type: 2}
+  _frenzy: {fileID: 11400000, guid: c6966a0147a3e1e439d23dfd71dc7fea, type: 2}
+  _rage: {fileID: 11400000, guid: 5d7cb4d789716a0489965d78dc973488, type: 2}
+  _phase2HealthRatio: 0.5
+  _rageHealthRatio: 0.25

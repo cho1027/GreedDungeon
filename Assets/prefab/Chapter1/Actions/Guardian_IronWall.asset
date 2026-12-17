@@ -16,5 +16,5 @@ MonoBehaviour:
   _icon: {fileID: 21300000, guid: ab983e4da72ca0445bad1856f76666c7, type: 3}
   _showValue: 1
   _shield: 10
-  _shieldTurns: 0
-  _armorGain: 10
+  _shieldTurns: 1
+  _armorGain: 0

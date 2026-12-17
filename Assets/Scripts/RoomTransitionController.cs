@@ -1,41 +1,41 @@
-using System;
+ï»¿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// ¹æ ÀÌµ¿À» ´ã´çÇÑ´Ù.
-///  1) ÇÃ·¹ÀÌ¾î°¡ ¿­¸° ¹® Ä­¿¡ µµÂøÇÏ¸é ÀÌµ¿ ½ÃÀÛ
-///  2) ´ÙÀ½ ¹æÀÇ ³»¿ë(¸ó½ºÅÍ/»óÀÚ µî)À» »ı¼º (Ã³À½ ¹æ¹®ÀÏ ¶§¸¸)
-///  3) ÇÃ·¹ÀÌ¾î¸¦ ¼û±â°í Ä«¸Ş¶ó¸¦ ¿· ¹æÀ¸·Î ½½¶óÀÌµå
-///  4) ´ÙÀ½ ¹æÀÇ ¹İ´ëÆí ¹®¿¡¼­ ÇÃ·¹ÀÌ¾î°¡ ³ªÅ¸³ª ÇÑ Ä­ °É¾î µé¾î¿È
-///  5) RoomData ÀÇ ÀÔÀå Æ®¸®°Å ½ÇÇà (ÀüÅõ ½ÃÀÛ, º¸½º ¿¬Ãâ µî) ¡æ ³¡³ª¸é Á¶ÀÛ °¡´É
-/// ´Ù¸¥ ½Ã½ºÅÛÀº ¾Æ·¡ ÀÌº¥Æ®¸¦ ±¸µ¶ÇØ¼­ ¹æ ÀÌµ¿¿¡ ¹İÀÀÇÒ ¼ö ÀÖ´Ù.
+/// ë°© ì´ë™ì„ ë‹´ë‹¹í•œë‹¤.
+///  1) í”Œë ˆì´ì–´ê°€ ì—´ë¦° ë¬¸ ì¹¸ì— ë„ì°©í•˜ë©´ ì´ë™ ì‹œì‘
+///  2) ë‹¤ìŒ ë°©ì˜ ë‚´ìš©(ëª¬ìŠ¤í„°/ìƒì ë“±)ì„ ìƒì„± (ì²˜ìŒ ë°©ë¬¸ì¼ ë•Œë§Œ)
+///  3) í”Œë ˆì´ì–´ë¥¼ ìˆ¨ê¸°ê³  ì¹´ë©”ë¼ë¥¼ ì˜† ë°©ìœ¼ë¡œ ìŠ¬ë¼ì´ë“œ
+///  4) ë‹¤ìŒ ë°©ì˜ ë°˜ëŒ€í¸ ë¬¸ì—ì„œ í”Œë ˆì´ì–´ê°€ ë‚˜íƒ€ë‚˜ í•œ ì¹¸ ê±¸ì–´ ë“¤ì–´ì˜´
+///  5) RoomData ì˜ ì…ì¥ íŠ¸ë¦¬ê±° ì‹¤í–‰ (ì „íˆ¬ ì‹œì‘, ë³´ìŠ¤ ì—°ì¶œ ë“±) â†’ ëë‚˜ë©´ ì¡°ì‘ ê°€ëŠ¥
+/// ë‹¤ë¥¸ ì‹œìŠ¤í…œì€ ì•„ë˜ ì´ë²¤íŠ¸ë¥¼ êµ¬ë…í•´ì„œ ë°© ì´ë™ì— ë°˜ì‘í•  ìˆ˜ ìˆë‹¤.
 /// </summary>
 public class RoomTransitionController : MonoBehaviour
 {
     [SerializeField] private DungeonGenerator2D _generator;
     [SerializeField] private GridPlayer _player;
-    [Tooltip("ºñ¿öµÎ¸é GridPlayer ¿¡ ÁöÁ¤µÈ Ä«¸Ş¶ó¸¦ »ç¿ë")]
+    [Tooltip("ë¹„ì›Œë‘ë©´ GridPlayer ì— ì§€ì •ëœ ì¹´ë©”ë¼ë¥¼ ì‚¬ìš©")]
     [SerializeField] private Camera _camera;
 
-    [Header("¿¬Ãâ")]
+    [Header("ì—°ì¶œ")]
     [SerializeField] private float _slideTime = 0.6f;
     [SerializeField] private AnimationCurve _slideCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
-    /// <summary>ÇöÀç ÇÃ·¹ÀÌ¾î°¡ ÀÖ´Â ¹æ</summary>
+    /// <summary>í˜„ì¬ í”Œë ˆì´ì–´ê°€ ìˆëŠ” ë°©</summary>
     public DungeonRoom CurrentRoom { get; private set; }
 
-    /// <summary>¹æ ÀÌµ¿ ¿¬Ãâ Áß (ÀÔÀå Æ®¸®°Å ½ÇÇà Áß Æ÷ÇÔ)</summary>
+    /// <summary>ë°© ì´ë™ ì—°ì¶œ ì¤‘ (ì…ì¥ íŠ¸ë¦¬ê±° ì‹¤í–‰ ì¤‘ í¬í•¨)</summary>
     public bool IsTransitioning { get; private set; }
 
-    /// <summary>¹æ ÀÌµ¿ ½ÃÀÛ (ÀÌÀü ¹æ, ´ÙÀ½ ¹æ, ³ª°¡´Â ¹® ¹æÇâ). Ä«¸Ş¶ó°¡ ¿òÁ÷ÀÌ±â Á÷Àü</summary>
+    /// <summary>ë°© ì´ë™ ì‹œì‘ (ì´ì „ ë°©, ë‹¤ìŒ ë°©, ë‚˜ê°€ëŠ” ë¬¸ ë°©í–¥). ì¹´ë©”ë¼ê°€ ì›€ì§ì´ê¸° ì§ì „</summary>
     public event Action<DungeonRoom, DungeonRoom, DoorDirection> TransitionStarted;
 
-    /// <summary>¹æÀ» ¶°³¯ ¶§ (ÅğÀå Æ®¸®°Å ½ÇÇà ÈÄ)</summary>
+    /// <summary>ë°©ì„ ë– ë‚  ë•Œ (í‡´ì¥ íŠ¸ë¦¬ê±° ì‹¤í–‰ í›„)</summary>
     public event Action<DungeonRoom> RoomExited;
 
-    /// <summary>¹æ¿¡ µé¾î¿ÔÀ» ¶§ (ÀÔÀå Æ®¸®°Å ½ÇÇà Á÷Àü). ½ÃÀÛ¹æ¿¡¼­µµ ÇÑ ¹ø ¹ß»ı</summary>
+    /// <summary>ë°©ì— ë“¤ì–´ì™”ì„ ë•Œ (ì…ì¥ íŠ¸ë¦¬ê±° ì‹¤í–‰ ì§ì „). ì‹œì‘ë°©ì—ì„œë„ í•œ ë²ˆ ë°œìƒ</summary>
     public event Action<DungeonRoom> RoomEntered;
 
     private Camera Cam => _camera != null ? _camera : (_player != null ? _player.Camera : null);
@@ -44,7 +44,7 @@ public class RoomTransitionController : MonoBehaviour
     {
         if (_generator == null || _player == null)
         {
-            Debug.LogWarning("RoomTransitionController: Generator ¿Í Player ¸¦ ÁöÁ¤ÇØ¾ß ÇÕ´Ï´Ù.", this);
+            Debug.LogWarning("RoomTransitionController: Generator ì™€ Player ë¥¼ ì§€ì •í•´ì•¼ í•©ë‹ˆë‹¤.", this);
             return;
         }
 
@@ -58,7 +58,7 @@ public class RoomTransitionController : MonoBehaviour
         if (_player != null) _player.DoorEntered -= OnDoorEntered;
     }
 
-    // ´øÀüÀÌ (Àç)»ı¼ºµÇ¾úÀ» ¶§: ½ÃÀÛ¹æ¿¡¼­ ½ÃÀÛ
+    // ë˜ì „ì´ (ì¬)ìƒì„±ë˜ì—ˆì„ ë•Œ: ì‹œì‘ë°©ì—ì„œ ì‹œì‘
     private void OnGenerated(DungeonRoom startRoom)
     {
         StopAllCoroutines();
@@ -81,14 +81,66 @@ public class RoomTransitionController : MonoBehaviour
         StartCoroutine(TransitionRoutine(CurrentRoom, next, dir));
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ ¹æ ÀÌµ¿ ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ë°© ì´ë™ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+    /// <summary>
+    /// ë¬¸ì„ ì§€ë‚˜ì§€ ì•Šê³  ê³§ë°”ë¡œ ë‹¤ë¥¸ ë°©ìœ¼ë¡œ ê°„ë‹¤ (ì¹˜íŠ¸ìš©). ê·¸ ë°©ì˜ ë¬¸ í•˜ë‚˜ì—ì„œ ë‚˜íƒ€ë‚˜ í•œ ì¹¸ ê±¸ì–´ ë“¤ì–´ì˜¤ê³ ,
+    /// ì…ì¥ íŠ¸ë¦¬ê±°(ì „íˆ¬ ì‹œì‘, ë³´ìŠ¤ ì—°ì¶œ ë“±)ëŠ” í‰ì†Œì²˜ëŸ¼ ì‹¤í–‰ëœë‹¤. ì´ë™ ì¤‘ì´ê±°ë‚˜ ê°™ì€ ë°©ì´ë©´ false
+    /// </summary>
+    public bool TeleportTo(DungeonRoom to)
+    {
+        if (to == null || IsTransitioning || CurrentRoom == null || to == CurrentRoom) return false;
+        StartCoroutine(TeleportRoutine(CurrentRoom, to));
+        return true;
+    }
+
+    private IEnumerator TeleportRoutine(DungeonRoom from, DungeonRoom to)
+    {
+        IsTransitioning = true;
+        _player.InputLocked = true;
+
+        if (from.Data != null)
+        {
+            var exitCtx = new RoomContext(from, _player, this, false);
+            yield return StartCoroutine(RunTriggers(from.Data.ExitTriggers, exitCtx, false));
+        }
+        RoomExited?.Invoke(from);
+
+        bool firstVisit = to.Visit();
+        _player.SetVisible(false);
+        yield return StartCoroutine(SlideCamera(to.Grid));
+
+        // ì´ì›ƒ ë°©ì´ ìˆëŠ” ë¬¸ í•˜ë‚˜ë¡œ ë“¤ì–´ì˜¨ë‹¤ (ì—†ìœ¼ë©´ ë°© ê°€ìš´ë°)
+        DoorDirection? entry = null;
+        foreach (DoorDirection d in new[] { DoorDirection.South, DoorDirection.West, DoorDirection.East, DoorDirection.North })
+        {
+            if (_generator != null && _generator.GetNeighbor(to, d) != null) { entry = d; break; }
+        }
+
+        _player.SetVisible(true);
+        if (entry.HasValue)
+        {
+            Vector2Int doorCell = to.Grid.GetDoorCell(entry.Value);
+            Vector2Int frontCell = to.Grid.GetDoorFrontCell(entry.Value);
+            _player.EnterRoom(to.Grid, doorCell, false);
+            _player.TryMove(frontCell - doorCell);
+            while (_player.IsMoving) yield return null;
+        }
+        else
+        {
+            _player.EnterRoom(to.Grid, to.Grid.Center, false);
+        }
+
+        yield return StartCoroutine(BeginRoom(to, firstVisit));
+        IsTransitioning = false;
+    }
 
     private IEnumerator TransitionRoutine(DungeonRoom from, DungeonRoom to, DoorDirection dir)
     {
         IsTransitioning = true;
         _player.InputLocked = true;
 
-        // ÅğÀå Æ®¸®°Å
+        // í‡´ì¥ íŠ¸ë¦¬ê±°
         if (from.Data != null)
         {
             var exitCtx = new RoomContext(from, _player, this, false);
@@ -98,14 +150,14 @@ public class RoomTransitionController : MonoBehaviour
         RoomExited?.Invoke(from);
         TransitionStarted?.Invoke(from, to, dir);
 
-        // Ä«¸Ş¶ó°¡ µµÂøÇÏ±â Àü¿¡ ´ÙÀ½ ¹æ ³»¿ëÀ» ¹Ì¸® »ı¼º (½½¶óÀÌµå Áß º¸ÀÌµµ·Ï)
+        // ì¹´ë©”ë¼ê°€ ë„ì°©í•˜ê¸° ì „ì— ë‹¤ìŒ ë°© ë‚´ìš©ì„ ë¯¸ë¦¬ ìƒì„± (ìŠ¬ë¼ì´ë“œ ì¤‘ ë³´ì´ë„ë¡)
         bool firstVisit = to.Visit();
 
-        // ÇÃ·¹ÀÌ¾î´Â ½½¶óÀÌµå µ¿¾È º¸ÀÌÁö ¾Ê´Â´Ù
+        // í”Œë ˆì´ì–´ëŠ” ìŠ¬ë¼ì´ë“œ ë™ì•ˆ ë³´ì´ì§€ ì•ŠëŠ”ë‹¤
         _player.SetVisible(false);
         yield return StartCoroutine(SlideCamera(to.Grid));
 
-        // ¹İ´ëÆí ¹®¿¡¼­ ³ªÅ¸³ª ÇÑ Ä­ °É¾î µé¾î¿Â´Ù
+        // ë°˜ëŒ€í¸ ë¬¸ì—ì„œ ë‚˜íƒ€ë‚˜ í•œ ì¹¸ ê±¸ì–´ ë“¤ì–´ì˜¨ë‹¤
         DoorDirection entry = Opposite(dir);
         Vector2Int doorCell = to.Grid.GetDoorCell(entry);
         Vector2Int frontCell = to.Grid.GetDoorFrontCell(entry);
@@ -115,7 +167,7 @@ public class RoomTransitionController : MonoBehaviour
         _player.TryMove(frontCell - doorCell);
         while (_player.IsMoving) yield return null;
 
-        // ÀÔÀå Æ®¸®°Å (ÀüÅõ ½ÃÀÛ, º¸½º ¿¬Ãâ µî)
+        // ì…ì¥ íŠ¸ë¦¬ê±° (ì „íˆ¬ ì‹œì‘, ë³´ìŠ¤ ì—°ì¶œ ë“±)
         yield return StartCoroutine(BeginRoom(to, firstVisit));
 
         IsTransitioning = false;
@@ -129,7 +181,7 @@ public class RoomTransitionController : MonoBehaviour
         Vector3 fromPos = cam.transform.position;
         float fromSize = cam.orthographicSize;
 
-        // ÇÃ·¹ÀÌ ¿µ¿ª ¿©¹éÀÌ ¹İ¿µµÈ ¸ñÇ¥ À§Ä¡/Size
+        // í”Œë ˆì´ ì˜ì—­ ì—¬ë°±ì´ ë°˜ì˜ëœ ëª©í‘œ ìœ„ì¹˜/Size
         _player.GetCameraTarget(to, out Vector3 toPos, out float toSize);
         toPos.z = fromPos.z;
         if (!cam.orthographic) toSize = fromSize;
@@ -148,7 +200,7 @@ public class RoomTransitionController : MonoBehaviour
         if (cam.orthographic) cam.orthographicSize = toSize;
     }
 
-    // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡ ¹æ ÀÔÀå Ã³¸® ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ë°© ì…ì¥ ì²˜ë¦¬ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     private IEnumerator BeginRoom(DungeonRoom room, bool firstVisit)
     {

@@ -13,6 +13,8 @@ using UnityEngine.InputSystem;
 /// - 카드 목록은 힙 정렬(HeapSort)로 정렬해서 보여준다. 정렬 버튼으로 코스트순 / 이름순을 바꾼다.
 ///   (덱은 정렬해서 보여주므로 실제로 뽑힐 순서는 드러나지 않는다)
 /// - 창이 열려 있는 동안 더미 장수가 바뀌면 바로 다시 그린다.
+/// - 고르기 모드 (OpenPicker): 같은 창에 주어진 카드(예: 런 덱 전체)를 보여주고, 클릭한 카드를 돌려준다.
+///   닫기/ESC 는 취소(null). 상점 '카드 제거'가 쓴다.
 /// </summary>
 public class CardPileViewer : MonoBehaviour
 {
@@ -57,7 +59,18 @@ public class CardPileViewer : MonoBehaviour
     private readonly List<CardData> _cards = new List<CardData>();
     private PileType _current;
 
+    // 고르기 모드
+    private readonly List<CardData> _pickSource = new List<CardData>();
+    private Action<CardData> _onPick;
+    private string _pickTitle;
+
     public bool IsOpen => _panel != null && _panel.activeSelf;
+
+    /// <summary>보기 전용 카드 프리팜 (클리어 화면의 덱 보기도 같은 모양을 쓴다)</summary>
+    public CardDisplay CardPrefab => _cardPrefab;
+
+    /// <summary>카드 고르기 모드로 열려 있는지</summary>
+    public bool IsPicking => _onPick != null;
 
     // ───────────────────────── 연결 ─────────────────────────
 
@@ -83,6 +96,7 @@ public class CardPileViewer : MonoBehaviour
         if (_closeButton != null) _closeButton.onClick.RemoveListener(Close);
         if (_sortButton != null) _sortButton.onClick.RemoveListener(ToggleSort);
         if (_deck != null) _deck.PilesChanged -= OnPilesChanged;
+        if (IsPicking) FinishPick(null); // 고르는 중에 꺼지면 취소로 처리 (상점 화면이 숨은 채 남지 않게)
     }
 
     private void Update()
@@ -104,6 +118,7 @@ public class CardPileViewer : MonoBehaviour
     public void Open(PileType pile)
     {
         if (_panel == null) return;
+        if (IsPicking) return; // 카드를 고르는 중에는 더미 보기로 바꾸지 않는다
 
         // 같은 더미를 다시 누르면 닫기
         if (IsOpen && _current == pile)
@@ -121,7 +136,49 @@ public class CardPileViewer : MonoBehaviour
 
     public void Close()
     {
+        if (IsPicking)
+        {
+            FinishPick(null); // 닫기 = 취소
+            return;
+        }
         if (_panel != null) _panel.SetActive(false);
+    }
+
+    /// <summary>
+    /// 카드 고르기 창을 연다. 카드를 클릭하면 onPick(카드), 닫기/ESC 면 onPick(null).
+    /// 창이 없으면 바로 onPick(null) 을 부른다.
+    /// </summary>
+    public void OpenPicker(string title, IEnumerable<CardData> cards, Action<CardData> onPick)
+    {
+        if (_panel == null)
+        {
+            onPick?.Invoke(null);
+            return;
+        }
+
+        _pickSource.Clear();
+        if (cards != null) _pickSource.AddRange(cards);
+        _pickTitle = title;
+        _onPick = onPick;
+
+        _panel.SetActive(true);
+        Rebuild();
+        if (_scroll != null) _scroll.verticalNormalizedPosition = 1f;
+    }
+
+    /// <summary>시연 모드: 고르기 창이면 첫 카드를 고른다</summary>
+    public void ShowcasePickFirst()
+    {
+        if (IsPicking) FinishPick(_pickSource.Count > 0 ? _pickSource[0] : null);
+    }
+
+    private void FinishPick(CardData picked)
+    {
+        Action<CardData> callback = _onPick;
+        _onPick = null;
+        _pickSource.Clear();
+        if (_panel != null) _panel.SetActive(false);
+        callback?.Invoke(picked);
     }
 
     public void ToggleSort()
@@ -132,7 +189,7 @@ public class CardPileViewer : MonoBehaviour
 
     private void OnPilesChanged()
     {
-        if (IsOpen) Rebuild();
+        if (IsOpen && !IsPicking) Rebuild();
     }
 
     // ───────────────────────── 그리기 ─────────────────────────
@@ -140,7 +197,11 @@ public class CardPileViewer : MonoBehaviour
     private void Rebuild()
     {
         _cards.Clear();
-        if (_deck != null)
+        if (IsPicking)
+        {
+            _cards.AddRange(_pickSource);
+        }
+        else if (_deck != null)
         {
             if (_current == PileType.Draw) _deck.CopyDrawPile(_cards);
             else _deck.CopyDiscardPile(_cards);
@@ -151,8 +212,15 @@ public class CardPileViewer : MonoBehaviour
 
         if (_titleText != null)
         {
-            string pileName = _current == PileType.Draw ? _drawTitle : _discardTitle;
-            _titleText.text = string.Format(_titleFormat, pileName, _cards.Count);
+            if (IsPicking)
+            {
+                _titleText.text = _pickTitle;
+            }
+            else
+            {
+                string pileName = _current == PileType.Draw ? _drawTitle : _discardTitle;
+                _titleText.text = string.Format(_titleFormat, pileName, _cards.Count);
+            }
         }
 
         if (_sortButtonText != null)
@@ -189,6 +257,12 @@ public class CardPileViewer : MonoBehaviour
             if (!used) continue;
 
             card.Show(_cards[i]);
+
+            // 고르기 모드에서만 클릭 가능
+            CardClickTarget click = card.GetComponent<CardClickTarget>();
+            if (click == null) click = card.gameObject.AddComponent<CardClickTarget>();
+            CardData data = _cards[i];
+            click.SetClick(IsPicking ? () => FinishPick(data) : (Action)null);
 
             int col = i % columns;
             int row = i / columns;

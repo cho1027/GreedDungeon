@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,7 +12,7 @@ public enum RoomType
     Boss
 }
 
-/// <summary>¹æ¿¡ »ı¼ºµÇ´Â ¹°Ã¼ÀÇ Á¾·ù (¿¡µğÅÍ Ç¥½Ã/°Ë»ö¿ë)</summary>
+/// <summary>ë°©ì— ìƒì„±ë˜ëŠ” ë¬¼ì²´ì˜ ì¢…ë¥˜ (ì—ë””í„° í‘œì‹œ/ê²€ìƒ‰ìš©)</summary>
 public enum RoomSpawnKind
 {
     Monster = 0,
@@ -21,20 +21,20 @@ public enum RoomSpawnKind
     Prop
 }
 
-/// <summary>¹æ ¾ÈÀÇ "¾î´À Ä­¿¡ ¹«¾ùÀ» »ı¼ºÇÒÁö" ÇÑ ÁÙ</summary>
+/// <summary>ë°© ì•ˆì˜ "ì–´ëŠ ì¹¸ì— ë¬´ì—‡ì„ ìƒì„±í• ì§€" í•œ ì¤„</summary>
 [Serializable]
 public class RoomSpawnEntry
 {
     public RoomSpawnKind kind = RoomSpawnKind.Monster;
     public GameObject prefab;
 
-    [Tooltip("¹Ù´Ú ±×¸®µå ÁÂÇ¥. ¿ŞÂÊ ¾Æ·¡°¡ (0,0), ¹üÀ§´Â (0~10, 0~6)")]
+    [Tooltip("ë°”ë‹¥ ê·¸ë¦¬ë“œ ì¢Œí‘œ. ì™¼ìª½ ì•„ë˜ê°€ (0,0), ë²”ìœ„ëŠ” (0~10, 0~6)")]
     public Vector2Int cell;
 
-    [Tooltip("ÄÑ¸é ÀÌ Ä­À¸·Î´Â ÇÃ·¹ÀÌ¾î°¡ ÀÌµ¿ÇÒ ¼ö ¾ø´Ù (¸ó½ºÅÍ, »óÀÚ, ¹ÙÀ§ µî)")]
+    [Tooltip("ì¼œë©´ ì´ ì¹¸ìœ¼ë¡œëŠ” í”Œë ˆì´ì–´ê°€ ì´ë™í•  ìˆ˜ ì—†ë‹¤ (ëª¬ìŠ¤í„°, ìƒì, ë°”ìœ„ ë“±)")]
     public bool blocksMovement = true;
 
-    [Tooltip("ÄÑ¸é ½ºÇÁ¶óÀÌÆ® Å©±â¸¦ Å¸ÀÏ 1Ä­¿¡ ¸ÂÃá´Ù")]
+    [Tooltip("ì¼œë©´ ìŠ¤í”„ë¼ì´íŠ¸ í¬ê¸°ë¥¼ íƒ€ì¼ 1ì¹¸ì— ë§ì¶˜ë‹¤")]
     public bool fitToCell = true;
 
     [Range(0.3f, 1f)]
@@ -42,27 +42,27 @@ public class RoomSpawnEntry
 }
 
 /// <summary>
-/// ¹æ ÇÑ °³ÀÇ ³»¿ë µ¥ÀÌÅÍ.
-/// DungeonRoom ÇÁ¸®ÆÕÀÇ Data Ä­¿¡ ³ÖÀ¸¸é, ÇÃ·¹ÀÌ¾î°¡ Ã³À½ µé¾î°¥ ¶§ spawns ´ë·Î ¹°Ã¼°¡ »ı¼ºµÈ´Ù.
-/// ¸¸µé±â: Project ¿ìÅ¬¸¯ ¡æ Create ¡æ GridDungeon ¡æ Room Data
+/// ë°© í•œ ê°œì˜ ë‚´ìš© ë°ì´í„°.
+/// DungeonRoom í”„ë¦¬íŒ¹ì˜ Data ì¹¸ì— ë„£ìœ¼ë©´, í”Œë ˆì´ì–´ê°€ ì²˜ìŒ ë“¤ì–´ê°ˆ ë•Œ spawns ëŒ€ë¡œ ë¬¼ì²´ê°€ ìƒì„±ëœë‹¤.
+/// ë§Œë“¤ê¸°: Project ìš°í´ë¦­ â†’ Create â†’ GridDungeon â†’ Room Data
 /// </summary>
 [CreateAssetMenu(menuName = "GridDungeon/Room Data", fileName = "RoomData")]
 public class RoomData : ScriptableObject
 {
-    [Header("±âº»")]
+    [Header("ê¸°ë³¸")]
     [SerializeField] private RoomType _roomType = RoomType.Normal;
 
-    [Tooltip("ÄÑ¸é Ã³À½ µé¾î°¥ ¶§ ¹Ù·Î 'Å¬¸®¾î' »óÅÂ°¡ µÈ´Ù (º¸¹°¹æ/ÈŞ½Ä¹æ µî). ÀüÅõ¹æÀº ²ô°í Á÷Á¢ SetCleared() ¸¦ È£ÃâÇÑ´Ù")]
+    [Tooltip("ì¼œë©´ ì²˜ìŒ ë“¤ì–´ê°ˆ ë•Œ ë°”ë¡œ 'í´ë¦¬ì–´' ìƒíƒœê°€ ëœë‹¤ (ë³´ë¬¼ë°©/íœ´ì‹ë°© ë“±). ì „íˆ¬ë°©ì€ ë„ê³  ì§ì ‘ SetCleared() ë¥¼ í˜¸ì¶œí•œë‹¤")]
     [SerializeField] private bool _clearedOnEnter = true;
 
-    [Header("»ı¼ºÇÒ ¹°Ã¼ (¸ó½ºÅÍ, »óÀÚ, Àå¾Ö¹° ...)")]
+    [Header("ìƒì„±í•  ë¬¼ì²´ (ëª¬ìŠ¤í„°, ìƒì, ì¥ì• ë¬¼ ...)")]
     [SerializeField] private List<RoomSpawnEntry> _spawns = new List<RoomSpawnEntry>();
 
-    [Header("¹æ ÀÌµ¿ Æ®¸®°Å (À§¿¡¼­ºÎÅÍ ¼ø¼­´ë·Î ½ÇÇà)")]
-    [Tooltip("¹æ¿¡ µé¾î¿Â Á÷ÈÄ ½ÇÇà (ÀüÅõ ½ÃÀÛ, º¸½º ¿¬Ãâ µî)")]
+    [Header("ë°© ì´ë™ íŠ¸ë¦¬ê±° (ìœ„ì—ì„œë¶€í„° ìˆœì„œëŒ€ë¡œ ì‹¤í–‰)")]
+    [Tooltip("ë°©ì— ë“¤ì–´ì˜¨ ì§í›„ ì‹¤í–‰ (ì „íˆ¬ ì‹œì‘, ë³´ìŠ¤ ì—°ì¶œ ë“±)")]
     [SerializeField] private List<RoomTrigger> _enterTriggers = new List<RoomTrigger>();
 
-    [Tooltip("¹æ¿¡¼­ ³ª°¡±â Á÷Àü¿¡ ½ÇÇà")]
+    [Tooltip("ë°©ì—ì„œ ë‚˜ê°€ê¸° ì§ì „ì— ì‹¤í–‰")]
     [SerializeField] private List<RoomTrigger> _exitTriggers = new List<RoomTrigger>();
 
     public RoomType RoomType => _roomType;

@@ -18,7 +18,7 @@ public class Ch1ClosestTileShot : Ch1AttackAction
         if (!enemy.IsPlayerInRoom) return;
 
         RoomGrid grid = enemy.Room.Grid;
-        Vector2Int target = enemy.Player.Cell;
+        Vector2Int target = enemy.AimCell;
         Vector2Int best = enemy.Cell;
         float bestDistance = float.MaxValue;
 

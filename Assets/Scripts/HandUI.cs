@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
@@ -35,6 +35,8 @@ public class HandUI : MonoBehaviour
     private RectTransform _container;
 
     public int Count => _cards.Count;
+    /// <summary>손에 있는 카드 (시연 모드가 읽는다)</summary>
+    public IReadOnlyList<CardView> Cards => _cards;
 
     /// <summary>카드가 패에 추가됐을 때</summary>
     public event Action<CardData> CardAdded;
@@ -65,7 +67,7 @@ public class HandUI : MonoBehaviour
 
     private void Update()
     {
-        if (!_debugKeyEnabled) return;
+        if (!_debugKeyEnabled || InputBlock.Active) return;
 
 #if ENABLE_INPUT_SYSTEM
         if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame)
@@ -184,6 +186,35 @@ public class HandUI : MonoBehaviour
         }
         Relayout();
     }
+
+    /// <summary>패에서 그 카드 한 장을 사용 효과 없이 뺀다 (버리기 선택 등)</summary>
+    public bool RemoveCard(CardData data)
+    {
+        for (int i = _cards.Count - 1; i >= 0; i--)
+        {
+            if (_cards[i] == null || _cards[i].Data != data) continue;
+            Destroy(_cards[i].gameObject);
+            _cards.RemoveAt(i);
+            Relayout();
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>지금 끌고 있는 카드 (없으면 null)</summary>
+    public CardData DraggingCard
+    {
+        get
+        {
+            foreach (CardView card in _cards)
+                if (card != null && card.IsDragging) return card.Data;
+            return null;
+        }
+    }
+
+    /// <summary>화면 좌표가 손 영역 안인지</summary>
+    public bool IsInsideHand(Vector2 screen) =>
+        RectTransformUtility.RectangleContainsScreenPoint(_handArea, screen, null);
 
     public void ClearHand()
     {

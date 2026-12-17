@@ -48,7 +48,7 @@ public class Ch1AreaAttack : Ch1AttackAction
         switch (_center)
         {
             case Ch1AreaCenter.Player:
-                center = enemy.IsPlayerInRoom ? enemy.Player.Cell : enemy.Cell;
+                center = enemy.IsPlayerInRoom ? enemy.AimCell : enemy.Cell;
                 break;
             case Ch1AreaCenter.NearestBodyTile:
                 center = Ch1.NearestBodyCell(enemy);
@@ -64,6 +64,14 @@ public class Ch1AreaAttack : Ch1AttackAction
 
         if (_centerDamage > 0)
             intent.ValueLabel = $"{Mathf.Max(0, _centerDamage + (_addStrength ? enemy.Strength : 0))}/{intent.Value}";
+    }
+
+    /// <summary>플레이어 위치를 노린 범위는 적이 밀려도 그 자리에 남는다. 자기/몸 기준 범위만 같이 옮긴다</summary>
+    public override void OnOwnerDisplaced(EnemyController enemy, EnemyIntent intent, Vector2Int delta)
+    {
+        if (_center == Ch1AreaCenter.Player) return;
+        ShiftCells(enemy, intent.Cells, delta);
+        if (intent.PlanData is Vector2Int center) intent.PlanData = center + delta;
     }
 
     protected override int DamageAt(EnemyController enemy, EnemyIntent intent, Vector2Int playerCell)

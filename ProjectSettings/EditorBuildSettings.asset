@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/YeJun/TitleScreen/Scenes/GD_YeJun_Title.unity
+    path: Assets/Scenes/GD_YeJun_Title.unity
     guid: c129420de86db49499418d90a55a4084
   - enabled: 1
     path: Assets/Scenes/Main.unity

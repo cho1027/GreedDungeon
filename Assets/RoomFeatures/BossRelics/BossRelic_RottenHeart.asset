@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d46e418248b40db9f88b3fae24f0394, type: 3}
+  m_Name: BossRelic_RottenHeart
+  m_EditorClassIdentifier:
+  relicId: boss.rotten_heart
+  relicName: "\uC369\uC740 \uC2EC\uC7A5"
+  description: "\uD589\uB3D9 \uC790\uC6D0 +1\n\uB300\uAC00: \uC804\uD22C\uAC00 \uC2DC\uC791\uB420 \uB54C\uB9C8\uB2E4 \uBD80\uD328 2 (2\uD134)."
+  icon: {fileID: 21300000, guid: d25a3a9f0c13400d91896acfd862bfad, type: 3}
+  rarity: Boss
+  effectType: RottenHeart
+  effectValue: 0
+  developmentOnly: 0

@@ -39,7 +39,7 @@ public class AttackStep : PatternStep
     public override void Plan(PatternContext ctx, StepPlan plan)
     {
         if (faceTarget && ctx.PlayerInRoom)
-            ctx.Facing = AttackArea.DirectionTowards(ctx.Cell, ctx.Player.Cell);
+            ctx.Facing = AttackArea.DirectionTowards(ctx.Cell, ctx.Enemy.AimCell); // 범위 재계산 중에는 처음 노린 칸
 
         // 이동하기 전이면 지금 몸을 돌려서 어느 쪽을 칠지 보여준다
         if (!ctx.MovedDuringPlan) ctx.Enemy.Face(ctx.Facing);
@@ -177,7 +177,7 @@ public class MoveStep : PatternStep
         }
 
         if (faceTarget && mode != PatternMoveMode.Charge && ctx.PlayerInRoom)
-            ctx.Facing = AttackArea.DirectionTowards(ctx.Cell, ctx.Player.Cell);
+            ctx.Facing = AttackArea.DirectionTowards(ctx.Cell, ctx.Enemy.AimCell);
 
         plan.Facing = ctx.Facing;
     }
@@ -203,6 +203,7 @@ public class MoveStep : PatternStep
             // 한 칸씩: 옆 칸이 아니거나(앞에서 막혀 멈춘 경우) 막혔으면 거기서 멈춘다
             if (EnemyPathfinding.Manhattan(enemy.Cell, cell) != 1) break;
             if (!enemy.CanEnter(cell)) break;
+            if (mode == PatternMoveMode.TowardPlayer && enemy.IsPlayerInBossHoldZone()) break;
 
             yield return enemy.StepTo(cell);
             if (!enemy.IsAlive) yield break;
@@ -220,7 +221,7 @@ public class MoveStep : PatternStep
 
         RoomGrid grid = enemy.Room.Grid;
         bool playerIn = enemy.IsPlayerInRoom;
-        Vector2Int player = playerIn ? enemy.Player.Cell : new Vector2Int(int.MinValue, int.MinValue);
+        Vector2Int player = playerIn ? enemy.AimCell : new Vector2Int(int.MinValue, int.MinValue);
         Vector2Int self = enemy.Cell; // 계획 중에는 아직 이 칸에 서 있으므로 지나갈 수 있는 칸으로 친다
 
         bool Free(Vector2Int c) =>
@@ -231,6 +232,7 @@ public class MoveStep : PatternStep
             case PatternMoveMode.TowardPlayer:
             {
                 if (!playerIn) return;
+                if (enemy.IsPlayerInBossHoldZone()) return; // 보스: 5x5 안에 플레이어가 있으면 다가가지 않는다
 
                 var route = new List<Vector2Int>();
                 if (!EnemyPathfinding.FindPath(grid, from, player, Free, route))

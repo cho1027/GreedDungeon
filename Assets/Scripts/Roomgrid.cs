@@ -194,16 +194,24 @@ public class RoomGrid : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// 막힌 칸이 바뀔 때마다 1씩 늘어난다 (적 이동·사망·소환, 장애물 설치 등).
+    /// 적은 이 값이 바뀌면 예고한 공격 범위를 다시 계산한다 (벽·몬스터에 막히는 칸이 달라지므로).
+    /// </summary>
+    public int BlockedVersion { get; private set; }
+
     /// <summary>장애물/적 등으로 타일을 막거나 푼다</summary>
     public void SetBlocked(Vector2Int cell, bool blocked)
     {
-        if (blocked) _blocked.Add(cell);
-        else _blocked.Remove(cell);
+        bool changed = blocked ? _blocked.Add(cell) : _blocked.Remove(cell);
+        if (changed) BlockedVersion++;
     }
 
     public void ClearBlocked()
     {
+        if (_blocked.Count == 0) return;
         _blocked.Clear();
+        BlockedVersion++;
     }
 
     /// <summary>스프라이트가 타일 1칸 안에 들어오도록 Transform 스케일을 맞춘다</summary>

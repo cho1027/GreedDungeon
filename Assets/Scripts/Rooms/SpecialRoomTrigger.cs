@@ -12,6 +12,9 @@ public class SpecialRoomTrigger : RoomTrigger
     public Texture2D chestClosed;
     public Texture2D chestOpen;
     public TMP_FontAsset font;
+    [Tooltip("보물방 카드 후보를 그릴 카드 프리팹 (card_preview). 비우면 글자 버튼으로 표시")]
+    public CardDisplay cardPreview;
+    [Tooltip("(사용 안 함) 예전 보물방 유물 목록. 유물은 이제 보스 처치 보상")]
     public RelicData[] relicPool;
     public bool developmentMode;
 

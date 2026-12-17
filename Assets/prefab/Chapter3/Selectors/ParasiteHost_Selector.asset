@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f925a215257bead4b9242f56184baec1, type: 3}
+  m_Name: ParasiteHost_Selector
+  m_EditorClassIdentifier: Assembly-CSharp::Ch23HostSelector
+  _summon: {fileID: 11400000, guid: c03f94a145a7a1d46af296eb2adfe45d, type: 2}
+  _buff: {fileID: 11400000, guid: 077c1035445b99547bf3f730dbfb3ccc, type: 2}
+  _attacks:
+  - {fileID: 11400000, guid: 31a3cfca0885dc94ba3f7937c45e669f, type: 2}
+  - {fileID: 11400000, guid: c8f11aa510e56f54a8f4b7ce7531da31, type: 2}
+  _attacksBeforeSupport: 2

@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c7096aa5bd1c0a478a25815bfa0a1a9, type: 3}
+  m_Name: BloodGrub_DrainCharge
+  m_EditorClassIdentifier: Assembly-CSharp::Ch23LineAttack
+  _displayName: "\uD761\uD608 \uB3CC\uC9C4"
+  _icon: {fileID: 21300000, guid: 721b765b0a6bc4c4a80cfb94ba751571, type: 3}
+  _showValue: 1
+  _damage: 8
+  _hits: 1
+  _addStrength: 1
+  _hitInterval: 0.15
+  _decayTurns: 0
+  _decayDamage: 2
+  _rootTurns: 0
+  _lifeSteal: 1
+  _moveTowardAfter: 2
+  _minRange: 1
+  _maxRange: 4
+  _stopAtObstacles: 0
+  _fromNearestBodyTile: 0
+  _extras:
+    zone: 0
+    zoneTurns: 2
+    zoneDamage: 2
+    zoneOnlyLastCell: 0
+    stickyTurns: 0
+    markTurns: 0
+    markDamage: 2
+    pullCells: 0
+    bonusOnBloodZone: 0
+    lifeStealRatio: 0

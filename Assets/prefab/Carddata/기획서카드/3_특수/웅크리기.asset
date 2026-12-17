@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a8c7526830c282429b19f2ad0c86711, type: 3}
+  m_Name: "\uC6C5\uD06C\uB9AC\uAE30"
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  _designId: hunker_down
+  _upgraded: 0
+  _cardName: "\uC6C5\uD06C\uB9AC\uAE30"
+  _cost: 1
+  _artwork: {fileID: 21300000, guid: fe450fcbc26b40489f6b21e9ea1dff4b, type: 3}
+  _description: "[\uC2A4\uD0AC] \uBC29\uC5B4\uB3C4 8. \uC774\uBC88 \uD134 \uC774\uB3D9 \uBD88\uAC00."
+  _effects: []
+  _plannedCard: 0
+  _innate: 0
+  _exhaust: 0
+  _retain: 0
+  _ethereal: 0
+  _lethalEffects: []

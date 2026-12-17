@@ -81,6 +81,8 @@ public class GridPlayer : MonoBehaviour
     private void Awake()
     {
         Face(AttackArea.ToVector(_initialFacing));
+        // 4방향 그림 + 걸음 움직임 (PlayerImage)
+        if (GetComponent<PlayerSpriteAnimator>() == null) gameObject.AddComponent<PlayerSpriteAnimator>();
     }
 
     /// <summary>바라보는 방향을 바꾼다 (상하좌우만)</summary>
@@ -181,7 +183,7 @@ public class GridPlayer : MonoBehaviour
 
     private void Update()
     {
-        if (CurrentRoom == null || IsMoving || InputLocked) return;
+        if (CurrentRoom == null || IsMoving || InputLocked || GameSettingsUI.IsOpen || InputBlock.Active) return;
 
         Vector2Int dir = ReadInput();
         if (dir == Vector2Int.zero) return;
@@ -195,6 +197,19 @@ public class GridPlayer : MonoBehaviour
         // 실제로 이동이 실행된 경우에만 알린다 (벽 등으로 막히면 코스트 차감 없음)
         if (TryMove(dir))
             ManualMoveStarted?.Invoke();
+    }
+
+    /// <summary>
+    /// 키보드로 한 칸 움직인 것과 똑같이 처리한다 (방향 전환, 코스트 확인·차감). 시연 모드용. 움직였으면 true
+    /// </summary>
+    public bool ScriptedMove(Vector2Int dir)
+    {
+        if (CurrentRoom == null || IsMoving || dir == Vector2Int.zero) return false;
+        if (CanTurnByInput == null || CanTurnByInput()) Face(dir);
+        if (CanMoveByInput != null && !CanMoveByInput()) return false;
+        if (!TryMove(dir)) return false;
+        ManualMoveStarted?.Invoke();
+        return true;
     }
 
     public bool TryMove(Vector2Int dir)

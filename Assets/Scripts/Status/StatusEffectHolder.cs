@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -8,7 +8,19 @@ public enum StatusType
 {
     Decay = 0, // 부패: 턴 종료 시 Value 만큼 피해 (방어도 무시)
     Root,      // 속박: 이동 불가 (방향 전환, 카드는 가능)
-    Rage       // 광폭화: 공격력 +Value (적 전용)
+    Rage,      // 광폭화: 공격력 +Value (적 전용)
+
+    // ── 카드 시스템(CardEngine)이 수치를 직접 관리하는 상태 (Value = 수치, 턴 처리에서 줄지 않음) ──
+    Vulnerable, // 취약: 받는 공격 피해 +50%
+    Weak,       // 약화: 주는 공격 피해 -25%
+    Bleed,      // 출혈: 적 턴 시작에 수치만큼 피해 (이동했으면 2배), 1씩 감소
+    BloodMark,  // 피 표식: 공격 1타마다 피해 +1
+    Momentum,   // 기세 (플레이어)
+    Strength,   // 힘 (플레이어)
+
+    // ── 2·3챕터 (턴 처리에서 줄어드는 일반 상태) ──
+    Sticky,       // 점착: 이동에 필요한 행동 비용 +1 (점착 슬라임)
+    ParasiteMark  // 기생 표식: 플레이어 턴 종료 시 Value 만큼 피해 (기생충, 피구더기)
 }
 
 /// <summary>같은 상태 이상이 이미 걸려 있을 때 처리</summary>
@@ -59,9 +71,20 @@ public class StatusEffectHolder : MonoBehaviour
             case StatusType.Decay: return "부패";
             case StatusType.Root: return "속박";
             case StatusType.Rage: return "광폭화";
+            case StatusType.Vulnerable: return "취약";
+            case StatusType.Weak: return "약화";
+            case StatusType.Bleed: return "출혈";
+            case StatusType.BloodMark: return "피 표식";
+            case StatusType.Momentum: return "기세";
+            case StatusType.Strength: return "힘";
+            case StatusType.Sticky: return "점착";
+            case StatusType.ParasiteMark: return "기생 표식";
             default: return type.ToString();
         }
     }
+
+    /// <summary>카드 시스템이 수치를 관리하는 상태 (TickTurnEnd 에서 줄이지 않는다)</summary>
+    public static bool IsManaged(StatusType type) => type >= StatusType.Vulnerable && type <= StatusType.Strength;
 
     // ───────────────────────── 조회 ─────────────────────────
 
@@ -118,6 +141,21 @@ public class StatusEffectHolder : MonoBehaviour
         Changed?.Invoke();
     }
 
+    /// <summary>관리형 상태의 수치를 그대로 정한다 (0 이하면 제거)</summary>
+    public void SetStack(StatusType type, int value)
+    {
+        StatusInstance existing = Find(type);
+        if (value <= 0)
+        {
+            if (existing != null) Remove(type);
+            return;
+        }
+        if (existing != null && existing.Value == value) return;
+        if (existing == null) _statuses.Add(new StatusInstance { Type = type, Turns = value, Value = value });
+        else { existing.Value = value; existing.Turns = value; }
+        Changed?.Invoke();
+    }
+
     public void Remove(StatusType type)
     {
         if (_statuses.RemoveAll(s => s.Type == type) > 0) Changed?.Invoke();
@@ -144,8 +182,17 @@ public class StatusEffectHolder : MonoBehaviour
             target.TakeDamage(new DamageInfo(decay.Value, DamageType.Status, null));
         }
 
+        // 기생 표식: 턴 종료마다 피해 (중복 적용 X, 부패와는 따로 들어간다)
+        StatusInstance mark = Find(StatusType.ParasiteMark);
+        if (mark != null && mark.Value > 0 && target != null && !target.IsDead)
+        {
+            if (_log) Debug.Log($"[Status] {name} 기생 표식 피해 {mark.Value}", this);
+            target.TakeDamage(new DamageInfo(mark.Value, DamageType.Status, null));
+        }
+
         for (int i = _statuses.Count - 1; i >= 0; i--)
         {
+            if (IsManaged(_statuses[i].Type)) continue;
             _statuses[i].Turns--;
             if (_statuses[i].Turns <= 0) _statuses.RemoveAt(i);
         }
@@ -163,6 +210,7 @@ public class StatusEffectHolder : MonoBehaviour
         {
             if (sb.Length > 0) sb.Append(separator);
             sb.Append(NameOf(s.Type));
+            if (IsManaged(s.Type)) { sb.Append($" {s.Value}"); continue; }
             if (s.Type == StatusType.Rage) sb.Append($" +{s.Value}");
             sb.Append($" {s.Turns}턴");
         }

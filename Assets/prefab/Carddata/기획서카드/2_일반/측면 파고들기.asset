@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a8c7526830c282429b19f2ad0c86711, type: 3}
+  m_Name: "\uCE21\uBA74 \uD30C\uACE0\uB4E4\uAE30"
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  _designId: flank
+  _upgraded: 0
+  _cardName: "\uCE21\uBA74 \uD30C\uACE0\uB4E4\uAE30"
+  _cost: 1
+  _artwork: {fileID: 21300000, guid: 79f22bd0fb8f46b5b5dd1f7e699f5a6a, type: 3}
+  _description: "[\uC2A4\uD0AC] \uC778\uC811\uD55C \uC801\uC758 \uC606\uC774\uB098 \uB4A4 \uBE48 \uCE78\uC73C\uB85C \uC774\uB3D9. \uC774\uBC88 \uD134 \uADF8 \uC801\uC5D0\uAC8C \uC4F0\uB294 \uCCAB \uACF5\uACA9 \uD53C\uD574 2\uBC30."
+  _effects: []
+  _plannedCard: 0
+  _innate: 0
+  _exhaust: 0
+  _retain: 0
+  _ethereal: 0
+  _lethalEffects: []

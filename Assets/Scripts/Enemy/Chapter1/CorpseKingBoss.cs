@@ -125,6 +125,7 @@ public class CorpseKingBoss : MonoBehaviour, IDamageAbsorber, IRoomSpawned
     {
         _room = room;
         _controller.SetPostMove(EnemyPostMove.None); // 1페이즈는 이동하지 않는다
+        _controller.SetBossCanBeDisplaced(false);     // 1페이즈(거대한 육체)는 밀리지 않는다
         if (_controller.BodySprite != null && _coreSprite != null) _controller.BodySprite.sprite = _coreSprite;
     }
 
@@ -352,7 +353,10 @@ public class CorpseKingBoss : MonoBehaviour, IDamageAbsorber, IRoomSpawned
             player.Face(Vector2Int.up);
         }
         _controller.Face(Vector2Int.down);
-        _controller.SetPostMove(EnemyPostMove.Chase, 1);
+        // 2페이즈부터 움직인다. 보스는 공격 후 추가 이동을 하지 않고, 공격이 닿지 않을 때 그 턴에 이동만 한다 (1턴에 1행동)
+        _controller.SetPostMove(EnemyPostMove.None, 1);
+        _controller.SetMoveWhenOutOfRange(true, 1);
+        _controller.SetBossCanBeDisplaced(true); // 2페이즈 본체는 밀치기·당기기에 움직인다
 
         if (_blackHoldTime > 0f) yield return new WaitForSeconds(_blackHoldTime);
         yield return Fade(fade, 1f, 0f, _fadeTime);

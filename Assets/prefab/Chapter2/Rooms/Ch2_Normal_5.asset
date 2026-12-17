@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4ce7e03ad775e64687e82441e1fe264, type: 3}
+  m_Name: Ch2_Normal_5
+  m_EditorClassIdentifier: Assembly-CSharp::RoomData
+  _roomType: 0
+  _clearedOnEnter: 0
+  _spawns:
+  - kind: 0
+    prefab: {fileID: 8137934681960601794, guid: a06be38c842b40244affec387dd4c43a, type: 3}
+    cell: {x: 2, y: 1}
+    blocksMovement: 1
+    fitToCell: 1
+    fillRatio: 0.9
+  - kind: 0
+    prefab: {fileID: 8137934681960601794, guid: a06be38c842b40244affec387dd4c43a, type: 3}
+    cell: {x: 8, y: 5}
+    blocksMovement: 1
+    fitToCell: 1
+    fillRatio: 0.9
+  - kind: 0
+    prefab: {fileID: 4656664656048573872, guid: 1191c44c3a0734b468c339b2c5854a0d, type: 3}
+    cell: {x: 5, y: 3}
+    blocksMovement: 1
+    fitToCell: 1
+    fillRatio: 0.9
+  - kind: 2
+    prefab: {fileID: 4046876493045391944, guid: e61ff9a50c17a994e853732cbe10b218, type: 3}
+    cell: {x: 4, y: 2}
+    blocksMovement: 1
+    fitToCell: 1
+    fillRatio: 1
+  - kind: 2
+    prefab: {fileID: 4046876493045391944, guid: e61ff9a50c17a994e853732cbe10b218, type: 3}
+    cell: {x: 4, y: 4}
+    blocksMovement: 1
+    fitToCell: 1
+    fillRatio: 1
+  - kind: 2
+    prefab: {fileID: 4046876493045391944, guid: e61ff9a50c17a994e853732cbe10b218, type: 3}
+    cell: {x: 6, y: 2}
+    blocksMovement: 1
+    fitToCell: 1
+    fillRatio: 1
+  - kind: 2
+    prefab: {fileID: 4046876493045391944, guid: e61ff9a50c17a994e853732cbe10b218, type: 3}
+    cell: {x: 6, y: 4}
+    blocksMovement: 1
+    fitToCell: 1
+    fillRatio: 1
+  _enterTriggers:
+  - {fileID: 11400000, guid: 40dc6e30ba710cd4a80cb2cf66b9f671, type: 2}
+  _exitTriggers: []

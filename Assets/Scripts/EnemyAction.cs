@@ -18,6 +18,12 @@ public class EnemyIntent
     /// <summary>행동 방향 (확정 시점의 적의 방향)</summary>
     public Vector2Int Facing;
 
+    /// <summary>
+    /// 예고할 때 노린 칸 (그 순간의 플레이어 칸).
+    /// 다른 적이 움직여 범위를 다시 계산할 때는 이 칸과 Facing 을 그대로 쓴다 (플레이어를 다시 조준하지 않음)
+    /// </summary>
+    public Vector2Int AimCell;
+
     /// <summary>표시할 수치 (공격이면 피해량, 방어면 방어막량)</summary>
     public int Value;
 
@@ -49,10 +55,23 @@ public abstract class EnemyAction : ScriptableObject
     public Sprite Icon => _icon;
     public bool ShowValue => _showValue;
 
+    /// <summary>코드에서 만든 행동(EnemyMoveAction 등)의 표시 이름 설정용</summary>
+    protected void SetLabel(string displayName, Sprite icon = null, bool showValue = true)
+    {
+        _displayName = displayName;
+        _icon = icon;
+        _showValue = showValue;
+    }
+
     /// <summary>
     /// 지금 이 행동을 고를 수 있는지 (소환할 칸이 없다, 이미 광폭화 중이다 등). 선택기가 확인한다.
     /// </summary>
     public virtual bool CanUse(EnemyController enemy) => true;
+
+    /// <summary>
+    /// 스스로 움직이는 행동(육체 돌진 등)이면 true. '공격이 닿지 않으면 대신 이동'으로 바뀌지 않고 그대로 실행된다.
+    /// </summary>
+    public virtual bool MovesByItself => false;
 
     /// <summary>
     /// 다음 행동으로 확정될 때 호출. 방향, 수치, 공격 범위를 intent 에 채운다.
@@ -62,4 +81,27 @@ public abstract class EnemyAction : ScriptableObject
 
     /// <summary>적 턴에 실행. 끝날 때 코루틴이 끝나야 한다</summary>
     public abstract IEnumerator Execute(EnemyController enemy, EnemyIntent intent);
+
+    /// <summary>
+    /// 예고한 뒤 이 적이 밀치기·당기기·자리 바꾸기로 강제로 옮겨졌을 때 호출된다.
+    /// 기본: 공격 범위를 적이 움직인 만큼 같이 옮긴다 (방 밖으로 나간 칸은 버림).
+    /// 특정 위치를 노리는 공격(플레이어 위치 중심 범위 등)은 override 해서 그대로 둔다.
+    /// </summary>
+    public virtual void OnOwnerDisplaced(EnemyController enemy, EnemyIntent intent, Vector2Int delta)
+    {
+        ShiftCells(enemy, intent.Cells, delta);
+    }
+
+    /// <summary>칸 목록을 delta 만큼 평행 이동 (방 범위 밖으로 나간 칸은 제거)</summary>
+    protected static void ShiftCells(EnemyController enemy, List<Vector2Int> cells, Vector2Int delta)
+    {
+        if (cells == null || delta == Vector2Int.zero) return;
+        RoomGrid grid = enemy != null && enemy.Room != null ? enemy.Room.Grid : null;
+        for (int i = cells.Count - 1; i >= 0; i--)
+        {
+            Vector2Int c = cells[i] + delta;
+            if (grid != null && !grid.InBounds(c)) cells.RemoveAt(i);
+            else cells[i] = c;
+        }
+    }
 }

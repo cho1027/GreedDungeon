@@ -29,6 +29,9 @@ public abstract class Ch1AttackAction : EnemyAction
     [Min(0)][SerializeField] protected int _decayDamage = 2;
     [Tooltip("속박: 이동 불가")]
     [Min(0)][SerializeField] protected int _rootTurns = 0;
+    [Tooltip("켜면 방어도로 공격을 전부 막았을 때(체력이 안 닳았을 때) 부패·속박이 걸리지 않는다.\n" +
+             "피해 0 공격(부패의 파동)은 방어도가 1 이상 있으면 막힌 것으로 본다")]
+    [SerializeField] protected bool _statusBlockedByShield = true;
 
     [Header("특수")]
     [Tooltip("체력에 실제로 들어간 피해만큼 회복 (방어도로 막힌 피해는 제외)")]
@@ -37,6 +40,11 @@ public abstract class Ch1AttackAction : EnemyAction
     [Min(0)][SerializeField] protected int _moveTowardAfter = 0;
 
     public int BaseDamage => _damage;
+
+    // 이번 타격을 방어도가 전부 막았는지 (OnHit 에서 쓴다)
+    [System.NonSerialized] protected bool _blockedThisHit;
+    // 이번 행동에서 플레이어를 한 번이라도 때렸는지
+    [System.NonSerialized] protected bool _hitThisAction;
 
     protected int PlannedDamage(EnemyController e) => Mathf.Max(0, _damage + (_addStrength ? e.Strength : 0));
 
@@ -60,6 +68,11 @@ public abstract class Ch1AttackAction : EnemyAction
     {
         if (enemy.ActionDelay > 0f) yield return new WaitForSeconds(enemy.ActionDelay);
         enemy.Face(intent.Facing);
+        _hitThisAction = false;
+
+        // 때리기 직전 동작 (육체 돌진: 맞을 거면 플레이어 앞까지 돌진)
+        bool willHit = Ch1.PlayerReachable(enemy) && intent.Cells.Contains(enemy.Player.Cell);
+        yield return BeforeHits(enemy, intent, willHit);
 
         for (int i = 0; i < _hits; i++)
         {
@@ -71,7 +84,10 @@ public abstract class Ch1AttackAction : EnemyAction
 
             if (hit)
             {
+                int shieldBefore = enemy.Manager != null && enemy.Manager.PlayerShield != null ? enemy.Manager.PlayerShield.Amount : 0;
                 DamageResult result = Ch1.HitPlayer(enemy, DamageAt(enemy, intent, playerCell));
+                _blockedThisHit = shieldBefore > 0 && result.HealthLost <= 0;
+                _hitThisAction = true;
                 OnHit(enemy, intent, result);
             }
 
@@ -80,18 +96,32 @@ public abstract class Ch1AttackAction : EnemyAction
 
         yield return AfterAttack(enemy, intent);
 
-        if (_moveTowardAfter > 0 && enemy.IsAlive)
+        if (_moveTowardAfter > 0 && enemy.IsAlive && !SkipMoveAfter(enemy))
             yield return enemy.StartCoroutine(enemy.MoveTowardPlayer(_moveTowardAfter));
     }
+
+    /// <summary>때리기 직전 (willHit = 플레이어가 예고 범위 안에 있다)</summary>
+    protected virtual IEnumerator BeforeHits(EnemyController enemy, EnemyIntent intent, bool willHit)
+    {
+        yield break;
+    }
+
+    /// <summary>true 면 '공격 후 이동'을 하지 않는다 (육체 돌진이 맞혔을 때)</summary>
+    protected virtual bool SkipMoveAfter(EnemyController enemy) => false;
 
     protected virtual void OnHit(EnemyController enemy, EnemyIntent intent, DamageResult result)
     {
         GridPlayer player = enemy.Player;
         if (player == null) return;
 
-        if (_decayTurns > 0)
+        // 방어도로 전부 막았으면 부패·속박은 걸리지 않는다
+        bool statusBlocked = _statusBlockedByShield && _blockedThisHit;
+        if (statusBlocked && (_decayTurns > 0 || _rootTurns > 0))
+            Debug.Log($"[Enemy] {enemy.name} {DisplayName} → 방어도로 막아 상태 이상 없음", enemy);
+
+        if (_decayTurns > 0 && !statusBlocked)
             StatusEffectHolder.GetOrAdd(player.gameObject).Apply(StatusType.Decay, _decayTurns, _decayDamage);
-        if (_rootTurns > 0)
+        if (_rootTurns > 0 && !statusBlocked)
             StatusEffectHolder.GetOrAdd(player.gameObject).Apply(StatusType.Root, _rootTurns);
 
         if (_lifeSteal && result.HealthLost > 0 && enemy.Health != null)
@@ -125,7 +155,7 @@ public static class Ch1
 
     public static void FaceTarget(EnemyController e)
     {
-        if (e.IsPlayerInRoom) e.Face(AttackArea.DirectionTowards(e.Cell, e.Player.Cell));
+        if (e.IsPlayerInRoom) e.Face(e.AimDirectionFrom(e.Cell)); // 범위 재계산 중에는 처음 방향 그대로
     }
 
     /// <summary>origin 다음 칸부터 dir 방향으로 minRange~maxRange 칸</summary>
@@ -174,7 +204,7 @@ public static class Ch1
         float bestDistance = float.MaxValue;
         foreach (Vector2Int c in footprint.OccupiedCells)
         {
-            float d = (c - e.Player.Cell).sqrMagnitude;
+            float d = (c - e.AimCell).sqrMagnitude;
             if (d < bestDistance)
             {
                 bestDistance = d;
@@ -191,7 +221,7 @@ public static class Ch1
     public static Vector2Int NearestCorpseTile(EnemyController e)
     {
         CorpseKingBoss boss = e.GetComponent<CorpseKingBoss>();
-        if (boss != null && e.IsPlayerInRoom && boss.TryGetNearestCorpseTile(e.Player.Cell, out Vector2Int cell))
+        if (boss != null && e.IsPlayerInRoom && boss.TryGetNearestCorpseTile(e.AimCell, out Vector2Int cell))
             return cell;
         return NearestBodyCell(e);
     }

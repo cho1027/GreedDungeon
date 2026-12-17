@@ -54,7 +54,7 @@ MonoBehaviour:
   southDoor: {fileID: 5250668302703132422}
   eastDoor: {fileID: 7202227202976466916}
   westDoor: {fileID: 8618939394271858110}
-  _data: {fileID: 11400000, guid: d43682260ed05ed4d88dac91800ca6d2, type: 2}
+  _data: {fileID: 0}
 --- !u!114 &4487697824637237830
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -72,6 +72,8 @@ MonoBehaviour:
   _cellSize: 1
   _centerOffset: {x: 0, y: 0}
   _drawGizmos: 1
+  _floorTilemap: {fileID: 0}
+  _wallTilemap: {fileID: 0}
 --- !u!1 &2186112216922861572
 GameObject:
   m_ObjectHideFlags: 0

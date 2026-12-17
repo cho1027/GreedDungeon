@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb4d8f74bbfd93d46a16270d20841c70, type: 3}
+  m_Name: AcidSlime_Selector
+  m_EditorClassIdentifier: Assembly-CSharp::Ch1ArcherSelector
+  _normalShot: {fileID: 11400000, guid: 6d69ccca979eb30449433096f04ddce1, type: 2}
+  _pierceShot: {fileID: 11400000, guid: 69067b7435bbc9947a97c94c5d963e87, type: 2}
+  _diagonalShot: {fileID: 11400000, guid: a6f4da3188f50464580fcfbab681ba1a, type: 2}
+  _range: 5

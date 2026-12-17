@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -26,6 +26,9 @@ public class EnemyHealth : MonoBehaviour, IDamageable, IRoomSpawned
     private readonly List<IDamageAbsorber> _absorbers = new List<IDamageAbsorber>();
     private DungeonRoom _room;
 
+    /// <summary>시연 모드(F5)에서만 쓴다. 적이 받는 피해 배율</summary>
+    public static float ShowcaseDamageMultiplier = 1f;
+
     public int CurrentHealth { get; private set; }
     public int MaxHealth => _maxHealth;
     public bool IsDead { get; private set; }
@@ -41,6 +44,9 @@ public class EnemyHealth : MonoBehaviour, IDamageable, IRoomSpawned
 
     /// <summary>어떤 적이든 사망했을 때 (처치 수 집계 등, GameManager 가 사용)</summary>
     public static event Action<EnemyHealth> AnyDied;
+
+    /// <summary>어떤 적이든 피해를 받았을 때 (연출용)</summary>
+    public static event Action<EnemyHealth, DamageInfo, DamageResult> AnyDamaged;
 
     private void Awake()
     {
@@ -61,7 +67,8 @@ public class EnemyHealth : MonoBehaviour, IDamageable, IRoomSpawned
     {
         if (IsDead || info.Amount <= 0) return DamageResult.None;
 
-        int remaining = info.Amount;
+        // 시연 모드(F5): 영상이 길어지지 않게 적이 받는 피해를 키운다
+        int remaining = ShowcaseDamageMultiplier > 1f ? Mathf.CeilToInt(info.Amount * ShowcaseDamageMultiplier) : info.Amount;
         int absorbed = 0;
 
         for (int i = 0; i < _absorbers.Count && remaining > 0; i++)
@@ -86,6 +93,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable, IRoomSpawned
 
         var result = new DamageResult(info.Amount, absorbed, lost, killed);
         Damaged?.Invoke(info, result);
+        AnyDamaged?.Invoke(this, info, result);
 
         if (killed) Die();
         return result;

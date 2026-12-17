@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02a8f5c7c21f8bf43b7de9d86a5c6338, type: 3}
+  m_Name: GiantMaggot_Selector
+  m_EditorClassIdentifier: Assembly-CSharp::Ch23GiantMaggotSelector
+  _rush: {fileID: 11400000, guid: c965c83accb245442939d8e876540248, type: 2}
+  _exhaust: {fileID: 11400000, guid: 1a28d424130fa144a96c276e3324d37a, type: 2}
+  _thrash: {fileID: 11400000, guid: b174498f14156974d8bfe71e2cb5e68f, type: 2}
+  _sweep: {fileID: 11400000, guid: e24edbf03bcf29245b47c3ace106c7d9, type: 2}
+  _rushRange: 5

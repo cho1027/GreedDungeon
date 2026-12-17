@@ -1,14 +1,14 @@
-using System.Collections;
+ï»¿using System.Collections;
 using UnityEngine;
 
-/// <summary>Æ®¸®°Å°¡ ½ÇÇàµÉ ¶§ ³Ñ°Ü¹Ş´Â Á¤º¸</summary>
+/// <summary>íŠ¸ë¦¬ê±°ê°€ ì‹¤í–‰ë  ë•Œ ë„˜ê²¨ë°›ëŠ” ì •ë³´</summary>
 public class RoomContext
 {
     public DungeonRoom Room;
     public GridPlayer Player;
     public RoomTransitionController Controller;
 
-    /// <summary>ÀÌ ¹æ¿¡ Ã³À½ µé¾î¿Â °ÍÀÎÁö</summary>
+    /// <summary>ì´ ë°©ì— ì²˜ìŒ ë“¤ì–´ì˜¨ ê²ƒì¸ì§€</summary>
     public bool FirstVisit;
 
     public RoomContext(DungeonRoom room, GridPlayer player, RoomTransitionController controller, bool firstVisit)
@@ -21,20 +21,20 @@ public class RoomContext
 }
 
 /// <summary>
-/// ¹æ ÀÌµ¿ ½Ã ½ÇÇàµÇ´Â ÀÌº¥Æ®ÀÇ ºÎ¸ğ Å¬·¡½º.
-/// ÀÌ°É »ó¼ÓÇØ¼­ ÀüÅõ ½ÃÀÛ, º¸½º ¿¬Ãâ, ´ë»ç, ¹® Àá±İ µîÀ» ¸¸µé°í RoomData ÀÇ Æ®¸®°Å ¸ñ·Ï¿¡ ³Ö´Â´Ù.
-/// ÄÚ·çÆ¾ÀÌ¶ó¼­ yield return À¸·Î ¿¬ÃâÀÌ ³¡³¯ ¶§±îÁö ÇÃ·¹ÀÌ¾î Á¶ÀÛÀ» ¸·¾ÆµÑ ¼ö ÀÖ´Ù.
-/// (³¡³ª¸é ÄÁÆ®·Ñ·¯°¡ Á¶ÀÛ Àá±İÀ» Ç®¾îÁØ´Ù)
+/// ë°© ì´ë™ ì‹œ ì‹¤í–‰ë˜ëŠ” ì´ë²¤íŠ¸ì˜ ë¶€ëª¨ í´ë˜ìŠ¤.
+/// ì´ê±¸ ìƒì†í•´ì„œ ì „íˆ¬ ì‹œì‘, ë³´ìŠ¤ ì—°ì¶œ, ëŒ€ì‚¬, ë¬¸ ì ê¸ˆ ë“±ì„ ë§Œë“¤ê³  RoomData ì˜ íŠ¸ë¦¬ê±° ëª©ë¡ì— ë„£ëŠ”ë‹¤.
+/// ì½”ë£¨í‹´ì´ë¼ì„œ yield return ìœ¼ë¡œ ì—°ì¶œì´ ëë‚  ë•Œê¹Œì§€ í”Œë ˆì´ì–´ ì¡°ì‘ì„ ë§‰ì•„ë‘˜ ìˆ˜ ìˆë‹¤.
+/// (ëë‚˜ë©´ ì»¨íŠ¸ë¡¤ëŸ¬ê°€ ì¡°ì‘ ì ê¸ˆì„ í’€ì–´ì¤€ë‹¤)
 /// </summary>
 public abstract class RoomTrigger : ScriptableObject
 {
-    /// <summary>¹æ¿¡ µé¾î¿Â Á÷ÈÄ (Ä«¸Ş¶ó ÀÌµ¿°ú ÇÃ·¹ÀÌ¾î µîÀåÀÌ ³¡³­ µÚ)</summary>
+    /// <summary>ë°©ì— ë“¤ì–´ì˜¨ ì§í›„ (ì¹´ë©”ë¼ ì´ë™ê³¼ í”Œë ˆì´ì–´ ë“±ì¥ì´ ëë‚œ ë’¤)</summary>
     public virtual IEnumerator OnRoomEnter(RoomContext ctx)
     {
         yield break;
     }
 
-    /// <summary>¹æ¿¡¼­ ³ª°¡±â Á÷Àü (Ä«¸Ş¶ó ÀÌµ¿ Àü)</summary>
+    /// <summary>ë°©ì—ì„œ ë‚˜ê°€ê¸° ì§ì „ (ì¹´ë©”ë¼ ì´ë™ ì „)</summary>
     public virtual IEnumerator OnRoomExit(RoomContext ctx)
     {
         yield break;

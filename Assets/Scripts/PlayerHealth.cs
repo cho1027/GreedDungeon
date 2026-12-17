@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -15,9 +15,9 @@ using UnityEngine.Events;
 public class PlayerHealth : MonoBehaviour, IDamageable
 {
     [Header("체력")]
-    [Min(1)][SerializeField] private int _maxHealth = 20;
+    [Min(1)][SerializeField] private int _maxHealth = 30;
     [Tooltip("게임 시작 시 체력. 최대 체력보다 크면 최대 체력으로 맞춘다")]
-    [Min(1)][SerializeField] private int _startHealth = 20;
+    [Min(1)][SerializeField] private int _startHealth = 30;
 
     [Header("게임 오버 연결")]
     [Tooltip("사망했을 때 실행할 것 (게임 오버 화면 켜기 등). 코드에서는 Died 이벤트를 사용해도 된다")]
@@ -30,6 +30,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     private bool _initialized;
 
     public BattleCardState CardState { get; set; }
+
+    /// <summary>시연 모드(F5)에서만 쓴다. 0 보다 크면 체력이 그 아래로 내려가지 않는다</summary>
+    public static int ShowcaseMinHealth;
 
     public int CurrentHealth { get; private set; }
     public int MaxHealth { get; private set; }
@@ -84,6 +87,14 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (IsDead || info.Amount <= 0) return DamageResult.None;
 
         int remaining = CardState?.ReduceDamage(info.Amount) ?? info.Amount;
+
+        // 약화된 적의 공격은 25% 줄어든다 (카드 상태이상)
+        if (info.Type == DamageType.Attack && info.Source != null)
+        {
+            StatusEffectHolder attacker = info.Source.GetComponentInParent<StatusEffectHolder>();
+            if (attacker != null && attacker != GetComponent<StatusEffectHolder>() && attacker.GetValue(StatusType.Weak) > 0)
+                remaining = remaining * 3 / 4;
+        }
         int absorbed = 0;
 
         // 1) 방어막 등이 먼저 흡수
@@ -96,6 +107,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             remaining -= taken;
             absorbed += taken;
         }
+
+        // 시연 모드: 체력이 이 값 아래로는 떨어지지 않는다 (녹화 중 죽지 않게)
+        if (ShowcaseMinHealth > 0) remaining = Mathf.Min(remaining, Mathf.Max(0, CurrentHealth - ShowcaseMinHealth));
 
         // 2) 남은 피해만 체력에 적용
         int before = CurrentHealth;

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a8c7526830c282429b19f2ad0c86711, type: 3}
+  m_Name: "\uD53C\uC758 \uB9F9\uC138"
+  m_EditorClassIdentifier: Assembly-CSharp::CardData
+  _designId: blood_oath
+  _upgraded: 0
+  _cardName: "\uD53C\uC758 \uB9F9\uC138"
+  _cost: 0
+  _artwork: {fileID: 21300000, guid: 50b7703a76dc4aaab0bfa2df13a505ee, type: 3}
+  _description: "[\uC2A4\uD0AC] \uCCB4\uB825 4\uB97C \uC783\uACE0 \uC774\uBC88 \uD134 \uD798 +4."
+  _effects: []
+  _plannedCard: 0
+  _innate: 0
+  _exhaust: 0
+  _retain: 0
+  _ethereal: 0
+  _lethalEffects: []

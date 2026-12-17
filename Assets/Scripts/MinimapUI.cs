@@ -1,15 +1,21 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 /// <summary>
 /// 오른쪽 위 미니맵.
 /// - 던전이 생성되면(DungeonGenerator2D.Generated) Room Template 을 복제해 방마다 한 칸씩 만든다.
 ///   (던전이 매번 랜덤이라 방 칸만 실행 중에 만들고, 틀·템플릿·색은 전부 씬에서 직접 수정할 수 있다)
 /// - 가 본 방은 밝게, 가 본 방과 붙어 있는 방은 흐리게, 나머지는 숨긴다.
-/// - 보스·보물 등 특별한 방은 아이콘(없으면 색 점)으로 표시한다.
+/// - 방 종류 아이콘을 표시한다 (문 위 '다음 방' 아이콘과 같은 그림). 스프라이트가 없으면 색 점.
+///   일반 전투방은 스프라이트를 넣었을 때만 표시, 방 데이터가 없는 시작방은 표시하지 않는다.
 /// - 현재 방이 항상 가운데 오도록 따라간다.
+/// - 미니맵을 클릭하거나 M 키를 누르면 층 전체가 보이는 전체 지도(FullMapUI)가 열린다.
 /// </summary>
 public class MinimapUI : MonoBehaviour
 {
@@ -50,6 +56,12 @@ public class MinimapUI : MonoBehaviour
     [SerializeField] private Color _unknownColor = new Color(0.22f, 0.2f, 0.28f, 1f);
     [Range(0f, 1f)][SerializeField] private float _unknownIconAlpha = 0.6f;
 
+    [Header("전체 지도")]
+    [Tooltip("미니맵을 클릭하면 전체 지도를 연다")]
+    [SerializeField] private bool _openFullMapOnClick = true;
+    [Tooltip("M 키로 전체 지도를 열고 닫는다")]
+    [SerializeField] private bool _fullMapHotkey = true;
+
     [Header("방 종류 아이콘")]
     [SerializeField]
     private List<RoomIcon> _icons = new List<RoomIcon>
@@ -69,6 +81,12 @@ public class MinimapUI : MonoBehaviour
     }
 
     private readonly Dictionary<Vector2Int, Tile> _tiles = new Dictionary<Vector2Int, Tile>();
+    private FullMapUI _fullMap;
+
+    public Color CurrentColor => _currentColor;
+    public Color ClearedColor => _clearedColor;
+    public Color UnclearedColor => _unclearedColor;
+    public Color UnknownColor => _unknownColor;
     private static readonly Vector2Int[] Directions = { Vector2Int.up, Vector2Int.down, Vector2Int.right, Vector2Int.left };
 
     // ───────────────────────── 연결 ─────────────────────────
@@ -80,6 +98,50 @@ public class MinimapUI : MonoBehaviour
         // 칸이 영역 밖으로 삐져나오지 않도록 (씬에 이미 있으면 그대로 사용)
         if (_viewport != null && _viewport.GetComponent<RectMask2D>() == null)
             _viewport.gameObject.AddComponent<RectMask2D>();
+
+        if (_openFullMapOnClick) SetupClickToOpen();
+    }
+
+    /// <summary>미니맵 영역을 클릭하면 전체 지도를 연다 (칸 사이 빈 곳을 눌러도 되도록 투명 배경을 깐다)</summary>
+    private void SetupClickToOpen()
+    {
+        RectTransform target = _viewport != null ? _viewport : transform as RectTransform;
+        if (target == null) return;
+
+        if (target.GetComponent<Graphic>() == null)
+        {
+            Image hit = target.gameObject.AddComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0f);
+        }
+        target.GetComponent<Graphic>().raycastTarget = true;
+
+        EventTrigger trigger = target.GetComponent<EventTrigger>();
+        if (trigger == null) trigger = target.gameObject.AddComponent<EventTrigger>();
+        var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+        entry.callback.AddListener(_ => OpenFullMap());
+        trigger.triggers.Add(entry);
+    }
+
+    /// <summary>전체 지도 열기</summary>
+    public void OpenFullMap()
+    {
+        if (_fullMap == null) _fullMap = FullMapUI.Create(this);
+        if (!FullMapUI.IsOpen) _fullMap.Open();
+    }
+
+    /// <summary>M 키를 이번 프레임에 눌렀는지</summary>
+    public static bool ToggleKeyPressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        return Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame;
+#else
+        return Input.GetKeyDown(KeyCode.M);
+#endif
+    }
+
+    private void OnDestroy()
+    {
+        if (_fullMap != null) Destroy(_fullMap.gameObject);
     }
 
     private void OnEnable()
@@ -104,6 +166,11 @@ public class MinimapUI : MonoBehaviour
 
     private void Update()
     {
+        // M 키: 전체 지도 열기 (닫기는 전체 지도 쪽에서 처리, 다른 입력 창이 열려 있으면 무시)
+        if (_fullMapHotkey && !FullMapUI.IsOpen && FullMapUI.LastClosedFrame != Time.frameCount && !GameSettingsUI.IsOpen && !InputBlock.Active && _tiles.Count > 0 &&
+            ToggleKeyPressed())
+            OpenFullMap();
+
         if (!_centerOnCurrent || _content == null) return;
 
         float k = _followSpeed <= 0f ? 1f : 1f - Mathf.Exp(-_followSpeed * Time.deltaTime);
@@ -177,7 +244,7 @@ public class MinimapUI : MonoBehaviour
 
             if (room == current) tile.Image.color = _currentColor;
             else if (!visited) tile.Image.color = _unknownColor;
-            else tile.Image.color = room.IsCleared ? _clearedColor : _unclearedColor;
+            else tile.Image.color = _clearedColor; // 전투 중인 방은 항상 현재 방
 
             UpdateIcon(tile, visited);
         }
@@ -187,21 +254,85 @@ public class MinimapUI : MonoBehaviour
     {
         if (tile.Icon == null) return;
 
-        RoomType type = tile.Room.Data != null ? tile.Room.Data.RoomType : RoomType.Normal;
+        // 방 데이터가 없는 방(시작방)은 아이콘 없음
+        if (tile.Room.Data == null)
+        {
+            tile.Icon.gameObject.SetActive(false);
+            return;
+        }
+
+        RoomType type = tile.Room.Data.RoomType;
         RoomIcon icon = FindIcon(type);
 
-        if (type == RoomType.Normal || icon == null)
+        if (icon == null || (type == RoomType.Normal && icon.sprite == null))
         {
             tile.Icon.gameObject.SetActive(false);
             return;
         }
 
         tile.Icon.gameObject.SetActive(true);
+        tile.Icon.preserveAspect = true;
         if (icon.sprite != null) tile.Icon.sprite = icon.sprite;
 
         Color c = icon.sprite != null ? Color.white : icon.color;
         if (!visited) c.a *= _unknownIconAlpha;
         tile.Icon.color = c;
+    }
+
+    /// <summary>전체 지도에 그릴 방 목록 (미니맵과 같은 공개 규칙: 가 본 방 + 그 옆 방)</summary>
+    public void CollectFullMapEntries(List<FullMapUI.Entry> result)
+    {
+        DungeonRoom current = _roomController != null ? _roomController.CurrentRoom : null;
+        foreach (Tile tile in _tiles.Values)
+        {
+            DungeonRoom room = tile.Room;
+            if (room == null) continue;
+
+            bool visited = room.IsVisited;
+            bool known = visited || (_showAdjacentUnvisited && HasVisitedNeighbor(room.MapCell));
+            if (!known) continue;
+
+            var e = new FullMapUI.Entry
+            {
+                Cell = room.MapCell,
+                Visited = visited,
+                Current = room == current,
+                Fill = room == current ? _currentColor
+                     : !visited ? _unknownColor
+                     : _clearedColor, // 전투 중인 방은 항상 현재 방이므로 '전투 중' 색은 쓰지 않는다
+                Label = room.Data == null ? "시작" : TypeLabel(room.Data.RoomType)
+            };
+
+            if (room.Data != null)
+            {
+                RoomIcon icon = FindIcon(room.Data.RoomType);
+                if (icon != null && !(room.Data.RoomType == RoomType.Normal && icon.sprite == null))
+                {
+                    e.HasIcon = true;
+                    e.IconSprite = icon.sprite;
+                    Color c = icon.sprite != null ? Color.white : icon.color;
+                    if (!visited) c.a *= _unknownIconAlpha;
+                    e.IconColor = c;
+                }
+            }
+
+            // 안 가 본 일반 방은 종류 글자를 숨긴다 (아이콘 규칙은 미니맵과 같다)
+            if (!visited && (room.Data == null || room.Data.RoomType == RoomType.Normal)) e.Label = "";
+            result.Add(e);
+        }
+    }
+
+    private static string TypeLabel(RoomType type)
+    {
+        switch (type)
+        {
+            case RoomType.Boss: return "보스";
+            case RoomType.Treasure: return "보물";
+            case RoomType.Shop: return "상점";
+            case RoomType.Rest: return "휴식";
+            case RoomType.Elite: return "엘리트";
+            default: return "전투";
+        }
     }
 
     private RoomIcon FindIcon(RoomType type)

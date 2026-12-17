@@ -247,7 +247,7 @@ public static class Chapter1Builder
 
         // ── 묘지의 수호자
         var guardWall = Act<Ch1Guard>("Guardian_IronWall", "철벽 방어", "Icon_Defend",
-            F("_shield", 10), F("_shieldTurns", 0), F("_armorGain", 10));
+            F("_shield", 10), F("_shieldTurns", 1), F("_armorGain", 0)); // 1턴 방어
         var guardCounter = Act<Ch1Guard>("Guardian_CounterStance", "반격 태세", "Icon_Defend",
             F("_shield", 3), F("_shieldTurns", 0), F("_armorGain", 3));
         var guardBash = Act<Ch1ShieldBash>("Guardian_ShieldBash", "방패 강타", "Icon_Attack",
@@ -284,7 +284,8 @@ public static class Chapter1Builder
 
         // ── 시체왕 2페이즈
         var kingCharge = Act<Ch1LineAttack>("CorpseKing_Charge", "육체 돌진", "Icon_Attack",
-            F("_damage", 12), F("_minRange", 1), F("_maxRange", 3), F("_moveTowardAfter", 2));
+            F("_damage", 12), F("_minRange", 1), F("_maxRange", 3), F("_moveTowardAfter", 0),
+            F("_charge", true), F("_knockbackOnHit", 1));
         var kingBarrage = Act<Ch1AreaAttack>("CorpseKing_Barrage", "난타", "Icon_Attack",
             F("_damage", 5), F("_hits", 2), F("_center", Ch1AreaCenter.Self), F("_radius", 1), F("_diamond", true));
         var kingBurst = Act<Ch1AreaAttack>("CorpseKing_RotBurst", "부패 폭발", "Icon_Rot",

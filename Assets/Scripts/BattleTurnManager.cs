@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -71,6 +71,8 @@ public class BattleTurnManager : MonoBehaviour
 
     public BattlePhase Phase { get; private set; } = BattlePhase.Exploration;
     public int CurrentCost { get; private set; }
+    /// <summary>턴 종료 버튼 (시연 모드가 커서를 옮길 때 쓴다)</summary>
+    public Button EndTurnButton => _endTurnButton;
     public int CardStrength { get; private set; }
     private int _nextAttackStrength;
 
@@ -89,8 +91,24 @@ public class BattleTurnManager : MonoBehaviour
 
     private int _nextTurnCostPenalty;
     private int _turnCostPenalty;
+    private bool _freeMoveAvailable;
 
-    public int MaxCost => Mathf.Max(0, _maxCost - _turnCostPenalty);
+    /// <summary>이번 턴의 무료 이동(첫 1칸)이 남았는지</summary>
+    public bool FreeMoveAvailable => Phase == BattlePhase.PlayerTurn && _freeMoveAvailable;
+
+    /// <summary>카드 효과 등으로 이동을 막을 때 true 를 돌려준다 (웅크리기)</summary>
+    public Func<bool> MoveBlocked;
+
+    /// <summary>적 하나가 행동하기 직전 (출혈 등). 인자 = 그 적 오브젝트</summary>
+    public event Action<GameObject> EnemyActorTurnStarting;
+
+    /// <summary>적 하나가 행동을 마친 직후 (취약·약화 감소 등)</summary>
+    public event Action<GameObject> EnemyActorTurnEnded;
+
+    /// <summary>다음 턴 행동 자원을 줄인다 (빚진 숨)</summary>
+    public void AddNextTurnCostPenalty(int amount) => _nextTurnCostPenalty += Mathf.Max(0, amount);
+
+    public int MaxCost => Mathf.Max(0, _maxCost + RelicEffects.BonusCost - _turnCostPenalty); // 보스 유물: 행동 자원 +1
     public DungeonRoom CurrentRoom { get; private set; }
     public GridPlayer Player => _player;
     public RoomEconomy Economy { get; set; }
@@ -310,6 +328,7 @@ public class BattleTurnManager : MonoBehaviour
         CardDexterity = 0;
         CardState.Reset();
         CombatStarted?.Invoke(CurrentRoom);
+        RelicEffects.OnCombatStarted(this); // 보스 유물: 탐욕의 화신(힘), 썩은 심장(부패)
         NotifyEnemiesCombatStarted();
         BeginPlayerTurn();
     }
@@ -334,6 +353,7 @@ public class BattleTurnManager : MonoBehaviour
         // 지난 플레이어 턴에 얻은 방어도는 여기서 사라진다
         if (_playerShield != null) _playerShield.TickTurn();
 
+        _freeMoveAvailable = !RelicEffects.RemovesFreeMove; // 보스 유물: 납 장화면 무료 이동 없음
         SetPhase(BattlePhase.PlayerTurn);
         _turnCostPenalty = _nextTurnCostPenalty;
         _nextTurnCostPenalty = 0;
@@ -387,6 +407,7 @@ public class BattleTurnManager : MonoBehaviour
     public bool CanAct()
     {
         if (Economy != null && Economy.BlocksAction) return false;
+        if (CardChoiceUI.IsOpen) return false;
         if (IsPlayerDead) return false;
         if (_cutscene) return false;
         if (Phase == BattlePhase.EnemyTurn) return false;
@@ -434,13 +455,33 @@ public class BattleTurnManager : MonoBehaviour
             Debug.Log("[Battle] 속박 상태라 이동할 수 없습니다.");
             return false;
         }
-        return CanAfford(_moveCost);
+        if (Phase != BattlePhase.Exploration && MoveBlocked != null && MoveBlocked())
+        {
+            Debug.Log("[Battle] 이번 턴에는 이동할 수 없습니다.");
+            return false;
+        }
+        int cost = CurrentMoveCost;
+        if (cost <= 0 && CanAct()) return true; // 매 턴 첫 1칸은 무료
+        return CanAfford(cost);
     }
+
+    /// <summary>점착 상태인지 (이동에 필요한 행동 비용 +1)</summary>
+    public bool IsPlayerSticky => Phase != BattlePhase.Exploration &&
+                                  _playerStatus != null && _playerStatus.Has(StatusType.Sticky);
+
+    /// <summary>지금 한 칸 이동하는 데 드는 행동 비용 (무료 이동 = 0, 점착이면 +1)</summary>
+    public int CurrentMoveCost => (FreeMoveAvailable ? 0 : _moveCost) + (IsPlayerSticky ? 1 : 0);
 
     private void OnPlayerMoveStarted()
     {
         // 이동은 이미 실행됨 → 코스트만 차감 (CanPlayerMove 에서 확인했으므로 부족할 일 없음)
-        TrySpend(_moveCost);
+        int cost = CurrentMoveCost;
+        if (FreeMoveAvailable)
+        {
+            _freeMoveAvailable = false;
+            RefreshUI();
+        }
+        if (cost > 0) TrySpend(cost);
     }
 
     private bool CanPlayCard(CardData data)
@@ -468,6 +509,7 @@ public class BattleTurnManager : MonoBehaviour
         if (_cutscene) return;
         if (Phase != BattlePhase.PlayerTurn) return;
         if (_enemyTurnRoutine != null) return;
+        if (CardChoiceUI.IsOpen) return;
         if (_roomController != null && _roomController.IsTransitioning) return;
 
         // 즉시 적 턴으로 바꿔서 연타/추가 입력을 막는다
@@ -531,6 +573,11 @@ public class BattleTurnManager : MonoBehaviour
                 continue;
             }
 
+            EnemyActorTurnStarting?.Invoke(enemy);
+            if (IsPlayerDead) break;
+            while (_cutscene) yield return null; // 출혈로 보스 페이즈가 넘어가는 경우
+            if (!IsEnemyAlive(enemy)) continue; // 출혈 등으로 행동 전에 쓰러짐
+
             var actors = new List<IEnemyTurnActor>(_actorBuffer);
             foreach (IEnemyTurnActor actor in actors)
             {
@@ -543,6 +590,7 @@ public class BattleTurnManager : MonoBehaviour
                 if (IsPlayerDead) break; // 사망하면 남은 적은 행동하지 않는다
             }
 
+            if (IsEnemyAlive(enemy)) EnemyActorTurnEnded?.Invoke(enemy);
             if (IsPlayerDead) break;
         }
 
@@ -619,7 +667,7 @@ public class BattleTurnManager : MonoBehaviour
         {
             _costText.text = Phase == BattlePhase.Exploration
                 ? _infiniteText
-                : $"{CurrentCost} / {MaxCost}";
+                : $"{CurrentCost} / {MaxCost}" + (FreeMoveAvailable ? "\n<size=50%>무료 이동</size>" : "");
         }
 
         GameObject buttonRoot = _endTurnButtonRoot != null
