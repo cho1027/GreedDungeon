@@ -139,8 +139,9 @@ public class EnemyHealth : MonoBehaviour, IDamageable, IRoomSpawned
         IsDead = true;
 
         if (_logChanges) Debug.Log($"[EnemyHealth] {name} 사망", this);
-        Died?.Invoke(this);
+        // 보스의 Died에서 클리어 전적이 확정되므로 처치 수를 먼저 반영한다.
         AnyDied?.Invoke(this);
+        Died?.Invoke(this);
 
         if (_removeFromRoomOnDeath && _room != null)
         {

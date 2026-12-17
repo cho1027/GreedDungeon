@@ -88,7 +88,8 @@ public class GameSettingsUI : MonoBehaviour
         EnsureEventSystem();
         if (_recordsPanel.activeSelf)
         {
-            if (!GameManager.HasInstance || !GameManager.Instance.InLobby || ScreenFader.IsBusy || EscapePressed())
+            if (!GameManager.HasInstance || !GameManager.Instance.InLobby || ScreenFader.IsBusy ||
+                (EscapePressed() && !ClearCinematic.CloseRecordDetails()))
                 SetRecords(false);
             return;
         }
@@ -159,21 +160,37 @@ public class GameSettingsUI : MonoBehaviour
         Label("설정", rect, Vector2.zero, rect.sizeDelta, 24, TextColor);
     }
 
-    public static void HangRecords(RoomGrid grid, Camera camera)
+    private RectTransform _wallScroll;
+    private GridPlayer _lobbyPlayer;
+
+    private void LateUpdate()
     {
-        if (_instance == null || grid == null) return;
-        // RoomWalls의 64px 벽 중 위 22px는 윗면, 아래 42px만 벽돌 면이다.
-        const float tile = 64f, face = 42f;
-        var sign = _instance.Element("Records Scroll", grid.transform, Vector2.zero, Vector2.zero);
-        var canvas = sign.gameObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.worldCamera = camera != null ? camera : Camera.main;
-        canvas.sortingOrder = 5;
-        sign.gameObject.AddComponent<GraphicRaycaster>();
-        sign.sizeDelta = new Vector2(104, face) * 4f;
-        sign.localScale = Vector3.one * (grid.CellSize / (tile * 4f));
-        sign.position = grid.WorldCenter + Vector3.up * grid.FloorWorldSize.y * (.5f + face / (2f * tile * grid.Height));
-        _instance.DrawScroll(sign);
+        bool lobby = GameManager.HasInstance && GameManager.Instance.InLobby;
+        if (lobby && _lobbyPlayer == null) _lobbyPlayer = FindAnyObjectByType<GridPlayer>();
+        RoomGrid grid = lobby && _lobbyPlayer != null ? _lobbyPlayer.CurrentRoom : null;
+        Camera cam = grid != null ? _lobbyPlayer.Camera : null;
+        if (grid == null || cam == null)
+        {
+            if (_wallScroll != null && _wallScroll.gameObject.activeSelf) _wallScroll.gameObject.SetActive(false);
+            return;
+        }
+
+        // 북쪽 벽의 64px 중 아래 42px가 벽돌 면이다. 카메라 이동과 창 크기 변경을 반영한다.
+        const float face = 42f, tile = 64f;
+        if (_wallScroll == null)
+        {
+            _wallScroll = Element("Records Scroll", transform, Vector2.zero, new Vector2(104, face) * 4f);
+            _wallScroll.SetAsFirstSibling();
+            DrawScroll(_wallScroll);
+        }
+        var floorEdge = grid.WorldCenter + Vector3.up * (grid.FloorWorldSize.y * .5f);
+        var wallTop = floorEdge + Vector3.up * (grid.WorldCellSize * face / tile);
+        var root = (RectTransform)_canvas.transform;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, cam.WorldToScreenPoint(floorEdge), null, out var bottom);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, cam.WorldToScreenPoint(wallTop), null, out var top);
+        _wallScroll.anchoredPosition = (bottom + top) * .5f;
+        _wallScroll.localScale = Vector3.one * (Vector2.Distance(top, bottom) / (face * 4f));
+        if (!_wallScroll.gameObject.activeSelf) _wallScroll.gameObject.SetActive(true);
     }
 
     private void DrawScroll(RectTransform sign)
@@ -251,14 +268,66 @@ public class GameSettingsUI : MonoBehaviour
         frame.gameObject.AddComponent<Image>().color = BorderColor;
         var panel = Element("Panel", frame, Vector2.zero, new Vector2(720, 560));
         panel.gameObject.AddComponent<Image>().color = PanelColor;
-        Label("탐험 전적", panel, new Vector2(0, 201), new Vector2(580, 66), 44, TextColor);
+        _summary = Element("Summary", panel, Vector2.zero, panel.sizeDelta).gameObject;
+        _recentPage = Element("Recent run", panel, Vector2.zero, panel.sizeDelta).gameObject;
+        Label("탐험 전적", _summary.transform, new Vector2(0, 201), new Vector2(480, 66), 44, TextColor);
+        Button(_summary.transform, new Vector2(282, 201), new Vector2(84, 66), () => ShowRecent(true)).text = "▶";
         var size = new Vector2(564, 300);
-        var names = Label("누적 플레이 시간\n던전 클리어\n사망 횟수\n최단 클리어 시간",
-            panel, Vector2.zero, size, 30, DimText, TextAnchor.MiddleLeft);
-        _recordValues = Label("", panel, Vector2.zero, size, 30, TextColor, TextAnchor.MiddleRight);
-        names.lineSpacing = _recordValues.lineSpacing = 1.65f;
-        Button(panel, new Vector2(0, -205), new Vector2(222, 62), () => SetRecords(false)).text = "닫기";
+        var names = Label("누적 플레이 시간\n던전 클리어\n처치한 적\n사망 횟수\n최단 클리어 시간",
+            _summary.transform, Vector2.zero, size, 30, DimText, TextAnchor.MiddleLeft);
+        _recordValues = Label("", _summary.transform, Vector2.zero, size, 30, TextColor, TextAnchor.MiddleRight);
+        names.lineSpacing = _recordValues.lineSpacing = 1.35f;
+
+        var page = _recentPage.transform;
+        Label("최근 플레이", page, new Vector2(0, 201), new Vector2(480, 66), 44, TextColor);
+        Button(page, new Vector2(-282, 201), new Vector2(84, 66), () => ShowRecent(false)).text = "◀";
+        _empty = Label("아직 끝까지 플레이한 판이 없습니다.", page, Vector2.zero, size, 28, DimText).gameObject;
+        _rows = Element("Result", page, Vector2.zero, size).gameObject;
+        string[] captions = { "클리어 여부", "도달한 스테이지", "쓰러뜨린 적", "남은 금화", "덱", "유물", "플레이 시간" };
+        for (int i = 0; i < captions.Length; i++)
+        {
+            var pos = new Vector2(0, 135 - 45 * i);
+            var rowSize = new Vector2(564, 44);
+            var caption = Label(captions[i], _rows.transform, pos, rowSize, 27, DimText, TextAnchor.MiddleLeft);
+            if (i == 1) _stageCaption = caption;
+            bool deck = i == 4;
+            if (deck || i == 5)
+            {
+                _values[i] = Button(_rows.transform, new Vector2(174, pos.y), new Vector2(216, 40),
+                    () => ClearCinematic.OpenRecordDetails(_recordsPanel.transform, _recent, deck));
+            }
+            else _values[i] = Label("", _rows.transform, pos, rowSize, 27, TextColor, TextAnchor.MiddleRight);
+        }
+        Button(panel, new Vector2(0, -214), new Vector2(222, 62), () => SetRecords(false)).text = "닫기";
+        _pageNumber = Label("", panel, new Vector2(246, -214), new Vector2(120, 50), 24, DimText);
         _recordsPanel.SetActive(false);
+    }
+
+    private GameObject _summary, _recentPage, _empty, _rows;
+    private Text _stageCaption, _pageNumber;
+    private readonly Text[] _values = new Text[7];
+    private DungeonRecords.RecentRun _recent;
+
+    private void ShowRecent(bool recent)
+    {
+        _summary.SetActive(!recent);
+        _recentPage.SetActive(recent);
+        _pageNumber.text = recent ? "2 / 2" : "1 / 2";
+        if (!recent) return;
+        _recent = DungeonRecords.LoadRecent();
+        _empty.SetActive(_recent == null);
+        _rows.SetActive(_recent != null);
+        if (_recent == null) return;
+        var result = _recent.result;
+        _values[0].text = result.IsCleared ? "클리어 성공" : "클리어 실패 · 사망";
+        _values[0].color = result.IsCleared ? new Color32(249, 200, 96, 255) : new Color32(255, 136, 117, 255);
+        _stageCaption.text = result.IsCleared ? "정복한 스테이지" : "도달한 스테이지";
+        _values[1].text = $"제{result.Stage}스테이지";
+        _values[2].text = $"{result.KillCount}마리";
+        _values[3].text = result.Gold.ToString();
+        _values[4].text = $"{_recent.deck.Count}장   보기 ▶";
+        _values[5].text = $"{_recent.relics.Count}개   보기 ▶";
+        _values[6].text = ClearCinematic.FormatTime(result.PlayTime);
     }
 
     private void SetRecords(bool open)
@@ -267,9 +336,14 @@ public class GameSettingsUI : MonoBehaviour
         if (open)
         {
             InputBlock.Take(_recordsPanel);
-            _recordValues.text = $"{DungeonRecords.Total}\n{DungeonRecords.Clears}회\n{DungeonRecords.Deaths}회\n{DungeonRecords.Best}";
+            ShowRecent(false);
+            _recordValues.text = $"{DungeonRecords.Total}\n{DungeonRecords.Clears}회\n{DungeonRecords.Kills:N0}마리\n{DungeonRecords.Deaths}회\n{DungeonRecords.Best}";
         }
-        else InputBlock.Release(_recordsPanel);
+        else
+        {
+            ClearCinematic.CloseRecordDetails();
+            InputBlock.Release(_recordsPanel);
+        }
     }
 
     private void BuildWindow()

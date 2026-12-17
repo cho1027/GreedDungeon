@@ -90,7 +90,7 @@ namespace GreedDungeon.YeJun
             _index = index;
             bool ready = index == 0;
             _portrait.color = ready ? Color.white : Color.black;
-            _name.text = ready ? "기본 캐릭터" : "???";
+            _name.text = ready ? "기본" : "???";
             _position.text = $"{index + 1}   /   {Count}";
             _play.interactable = ready;
             _action.text = ready ? "게임 시작" : "준비중";

@@ -207,6 +207,7 @@ public class GameManager : MonoBehaviour
         if (transform.parent != null) transform.SetParent(null);
         DontDestroyOnLoad(gameObject);
 
+        DungeonRecords.InitializeKills();
         StartNewRun();
     }
 
@@ -502,6 +503,7 @@ public class GameManager : MonoBehaviour
         if (IsRunOver) return;
 
         KillCount++;
+        _records.RecordKill();
         KillCountChanged?.Invoke(KillCount);
     }
 
@@ -661,8 +663,6 @@ public class GameManager : MonoBehaviour
     {
         if (IsRunOver || outcome == RunOutcome.None) return;
         IsRunOver = true;
-        _records.Stop(outcome, PlayTime);
-        SaveSystem.Delete(); // 죽거나 클리어하면 이어하기는 없다
 
         LastResult = new RunResult
         {
@@ -672,6 +672,8 @@ public class GameManager : MonoBehaviour
             Stage = Stage,
             PlayTime = PlayTime
         };
+        _records.Stop(LastResult);
+        SaveSystem.Delete(); // 죽거나 클리어하면 이어하기는 없다
 
         if (_log) Debug.Log($"[GameManager] 판 종료: {outcome} (처치 {KillCount}, 골드 {Gold})", this);
 

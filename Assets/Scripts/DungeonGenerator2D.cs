@@ -257,7 +257,6 @@ public class DungeonGenerator2D : MonoBehaviour
     private IEnumerator ShowLobbyHint()
     {
         yield return null;
-        GameSettingsUI.HangRecords(GetRoom(StartCell).Grid, _player.Camera);
         while (ScreenFader.IsBusy) yield return null;
         if (GameFx.Instance != null)
             GameFx.Instance.Banner("대기실", "중앙 포탈에 들어가면 던전이 시작됩니다", new Color(0.95f, 0.78f, 0.35f), 2f);

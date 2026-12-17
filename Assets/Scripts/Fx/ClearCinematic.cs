@@ -8,14 +8,14 @@ using UnityEngine.UI;
 /// 클리어 연출. 씬에 둘 필요 없다 (게임 시작 시 스스로 만들어진다).
 ///  1) 보스가 쓰러지는 순간: 하얀 섬광 + 잠깐 슬로모션
 ///  2) 스테이지 클리어 (마지막 스테이지가 아닌 보스): 위아래 검은 띠 → "제N스테이지 정복 / ○○ 처치" → 포탈 안내 → 걷힘
-///  3) 판 클리어 (마지막 보스): 화면이 어두워지고 금빛 불씨가 떠오르며 "탐욕의 던전 정복",
+///  3) 판 클리어 (마지막 보스): 화면이 어두워지고 금빛 불씨가 떠오르며 "그리드 던전 정복",
 ///     기록(도달 스테이지·처치 수·골드·덱·유물·플레이 시간)이 하나씩 올라오고 [타이틀로] [다시 하기] 버튼
 ///     '덱' 줄을 누르면 마지막 덱 + 제거한 카드를 카드 모양으로, '유물' 줄을 누르면 가진 유물과 능력을 보여 준다
 /// 글자·시간은 아래 상수에서 고친다.
 /// </summary>
 public class ClearCinematic : MonoBehaviour
 {
-    private const string RunClearTitle = "탐욕의 던전 정복";
+    private const string RunClearTitle = "그리드 던전 정복";
     private const string RunClearSub = "모든 보스가 쓰러졌다. 금화의 무게만이 남았다.";
     private static readonly Color Gold = new Color(0.98f, 0.82f, 0.42f, 1f);
     private static readonly Color Bone = new Color(0.92f, 0.86f, 0.74f, 1f);
@@ -81,7 +81,9 @@ public class ClearCinematic : MonoBehaviour
         _embersOn = false;
         if (_canvas != null) Destroy(_canvas.gameObject);
         _canvas = null;
+        if (_recordPopup && _popup != null) Destroy(_popup);
         _popup = null;
+        _recordPopup = false;
         InputBlock.Release(this);
         _embers.Clear();
         _rows.Clear();
@@ -97,7 +99,7 @@ public class ClearCinematic : MonoBehaviour
         }
         StepEmbers();
 
-        if (_popup != null && EscapePressed()) ClosePopup();
+        if (!_recordPopup && _popup != null && EscapePressed()) ClosePopup();
     }
 
     private static bool EscapePressed()
@@ -306,30 +308,60 @@ public class ClearCinematic : MonoBehaviour
         hint.alignment = TextAlignmentOptions.MidlineRight;
     }
 
-    private void OpenDeckPopup()
+    private void OpenDeckPopup() => ShowDeck(_root, _finalDeck, _finalRemoved);
+    private void OpenRelicPopup() => ShowRelics(_root, _finalRelicIds);
+
+    public static void OpenRecordDetails(Transform parent, DungeonRecords.RecentRun run, bool showDeck)
     {
-        RectTransform content = BeginPopup($"마지막 덱 · {_finalDeck.Count}장");
+        var ui = _instance;
+        if (ui == null || run == null) return;
+        if (ui._font == null) ui._font = FindKoreanFont();
+        if (showDeck)
+        {
+            var viewer = FindAnyObjectByType<CardPileViewer>(FindObjectsInactive.Include);
+            ui._cardPrefab = viewer != null ? viewer.CardPrefab : null;
+            var deck = SaveSystem.ResolveDeck(run.deck);
+            var removed = SaveSystem.ResolveDeck(run.removed);
+            deck.Sort(CompareCards);
+            removed.Sort(CompareCards);
+            ui.ShowDeck(parent, deck, removed);
+        }
+        else ui.ShowRelics(parent, run.relics);
+    }
+
+    public static bool CloseRecordDetails()
+    {
+        if (_instance == null || !_instance._recordPopup) return false;
+        _instance.ClosePopup();
+        return true;
+    }
+
+    private bool _recordPopup;
+
+    private void ShowDeck(Transform parent, List<CardData> deck, List<CardData> removed)
+    {
+        RectTransform content = BeginPopup(parent, $"마지막 덱 · {deck.Count}장");
         float y = 0f;
-        y = AddSection(content, y, $"보스를 쓰러뜨릴 때 들고 있던 카드 · {_finalDeck.Count}장");
-        y = AddCardGrid(content, y, _finalDeck, false);
+        y = AddSection(content, y, $"마지막에 들고 있던 카드 · {deck.Count}장");
+        y = AddCardGrid(content, y, deck, false);
         y -= 30f;
-        y = AddSection(content, y, _finalRemoved.Count > 0 ? $"제거한 카드 · {_finalRemoved.Count}장" : "제거한 카드 없음");
-        if (_finalRemoved.Count > 0) y = AddCardGrid(content, y, _finalRemoved, true);
+        y = AddSection(content, y, removed.Count > 0 ? $"제거한 카드 · {removed.Count}장" : "제거한 카드 없음");
+        if (removed.Count > 0) y = AddCardGrid(content, y, removed, true);
         content.sizeDelta = new Vector2(content.sizeDelta.x, -y + 30f);
     }
 
-    private void OpenRelicPopup()
+    private void ShowRelics(Transform parent, List<string> relics)
     {
-        RectTransform content = BeginPopup($"가진 유물 · {_finalRelicIds.Count}개");
+        RectTransform content = BeginPopup(parent, $"가진 유물 · {relics.Count}개");
         float y = 0f;
-        if (_finalRelicIds.Count == 0)
+        if (relics.Count == 0)
         {
-            y = AddSection(content, y, "유물 없이 던전을 정복했다");
+            y = AddSection(content, y, "보유한 유물 없음");
         }
         else
         {
             float width = content.sizeDelta.x;
-            foreach (string id in _finalRelicIds)
+            foreach (string id in relics)
             {
                 RelicData r = RelicCatalog.Find(id);
                 RectTransform row = Rect("Relic", content, Vector2.zero, new Vector2(width - 40f, 120f));
@@ -365,12 +397,13 @@ public class ClearCinematic : MonoBehaviour
     }
 
     /// <summary>가운데 큰 창(제목 + 스크롤 + 닫기)을 열고 스크롤 내용(위쪽 기준)을 돌려준다</summary>
-    private RectTransform BeginPopup(string title)
+    private RectTransform BeginPopup(Transform parent, string title)
     {
         ClosePopup();
         InputBlock.Take(this); // Esc 로 설정 창이 같이 열리지 않게
 
-        RectTransform overlay = Rect("Popup", _root, Vector2.zero, Vector2.zero);
+        _recordPopup = parent != _root;
+        RectTransform overlay = Rect("Popup", parent, Vector2.zero, Vector2.zero);
         overlay.anchorMin = Vector2.zero; overlay.anchorMax = Vector2.one;
         overlay.offsetMin = overlay.offsetMax = Vector2.zero;
         overlay.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.82f);
@@ -418,6 +451,7 @@ public class ClearCinematic : MonoBehaviour
         if (_popup == null) return;
         Destroy(_popup);
         _popup = null;
+        _recordPopup = false;
         GameSfx.Play(Sfx.UiClick);
         InputBlock.Release(this);
     }
@@ -489,7 +523,7 @@ public class ClearCinematic : MonoBehaviour
         return y - rows * (cell.y + gap);
     }
 
-    private static string FormatTime(float seconds)
+    internal static string FormatTime(float seconds)
     {
         int s = Mathf.Max(0, Mathf.RoundToInt(seconds));
         return s >= 3600 ? $"{s / 3600}시간 {s / 60 % 60}분 {s % 60}초" : $"{s / 60}분 {s % 60}초";
