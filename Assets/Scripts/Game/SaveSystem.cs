@@ -87,7 +87,7 @@ public static class SaveSystem
     {
         if (Suspended || !GameManager.HasInstance) return false;
         GameManager gm = GameManager.Instance;
-        if (gm.IsRunOver) return false;
+        if (gm.IsRunOver || gm.InLobby) return false;
 
         var generator = Object.FindAnyObjectByType<DungeonGenerator2D>();
         var rooms = Object.FindAnyObjectByType<RoomTransitionController>();

@@ -78,7 +78,8 @@ public static class TitleSceneSetup
         Undo.RecordObject(startRect, "처음부터 버튼");
         startRect.anchoredPosition = new Vector2(x, secondY);
         SetOnlyListener(start, menu.StartGame);
-        SetLabel(start, "처음부터");
+        SetLabel(start, "시작하기");
+        menu.playerSheet = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Image/PlayerImage.png");
 
         // ── 게임 종료 ──
         if (quit != null)

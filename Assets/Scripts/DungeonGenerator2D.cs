@@ -225,7 +225,42 @@ public class DungeonGenerator2D : MonoBehaviour
     [ContextMenu("Generate")]
     public void Generate()
     {
+        if (Application.isPlaying && GameManager.HasInstance && GameManager.Instance.InLobby)
+        {
+            if (_portal == null) CreateLobby();
+            return;
+        }
         GenerateInternal(true);
+    }
+
+    private void CreateLobby()
+    {
+        RoomRunData.BeginNewRun();
+        // 시작방 하나만 배치하면 SpawnRooms가 네 방향 모두 벽으로 그린다.
+        _map = new bool[_gridX, _gridY];
+        _map[StartCell.x, StartCell.y] = true;
+        _placed = new List<Vector2Int> { StartCell };
+        SpawnRooms();
+
+        DungeonRoom lobby = GetRoom(StartCell);
+        Vector2Int center = lobby.Grid.Center;
+        _player.EnterRoom(lobby.Grid, center + Vector2Int.down * 2);
+        _portal = StagePortal.Create(lobby, center, _player, () =>
+        {
+            _player.InputLocked = true;
+            ScreenFader.Transition(0.35f, 0.45f, GameManager.Instance.EnterDungeon);
+        });
+        Generated?.Invoke(lobby);
+        StartCoroutine(ShowLobbyHint());
+    }
+
+    private IEnumerator ShowLobbyHint()
+    {
+        yield return null;
+        GameSettingsUI.HangRecords(GetRoom(StartCell).Grid, _player.Camera);
+        while (ScreenFader.IsBusy) yield return null;
+        if (GameFx.Instance != null)
+            GameFx.Instance.Banner("대기실", "중앙 포탈에 들어가면 던전이 시작됩니다", new Color(0.95f, 0.78f, 0.35f), 2f);
     }
 
     /// <summary>다음 스테이지 던전을 만든다 (유물 등 런 데이터는 유지, 방 사용 기록만 초기화)</summary>
@@ -738,7 +773,11 @@ public class DungeonGenerator2D : MonoBehaviour
 
         GenerateNextStage();
         _stageRoutine = null;
+        ShowStageBanner(stage);
+    }
 
+    public void ShowStageBanner(int stage)
+    {
         StageRoomCatalog catalog = _stageCatalog != null ? _stageCatalog : StageRoomCatalog.LoadDefault();
         StageRoomCatalog.StageRooms rooms = catalog != null ? catalog.ForStage(stage) : null;
         string title = rooms != null && !string.IsNullOrEmpty(rooms.title) ? rooms.title : null;

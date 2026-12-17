@@ -508,7 +508,7 @@ public class ClearCinematic : MonoBehaviour
         if (ScreenFader.IsBusy || _game == null) return;
         GameSfx.Play(Sfx.UiClick);
         _buttonsGroup.interactable = false;
-        ScreenFader.Transition(1.0f, 1.0f, _game.RestartRun);
+        ScreenFader.Transition(1.0f, 1.0f, _game.RestartInLobby);
     }
 
     // ───────────────────────── 화면 만들기 ─────────────────────────

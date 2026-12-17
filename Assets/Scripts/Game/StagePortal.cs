@@ -73,7 +73,7 @@ public class StagePortal : MonoBehaviour
     {
         if (_used || _player == null || _player.CurrentRoom != _grid || cell != _cell) return;
         _used = true;
-        Debug.Log("[Stage] 포탈 진입 → 다음 스테이지");
+        Debug.Log("[Stage] 포탈 진입");
         _onEnter?.Invoke();
     }
 

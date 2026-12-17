@@ -113,6 +113,7 @@ public class GameManager : MonoBehaviour
     private readonly List<CardData> _removedCards = new List<CardData>(); // 이번 판에서 덱에서 뺀 카드 (상점 제거 등)
     private bool _healthInitialized;
     private float _runStartTime;
+    private readonly DungeonRecords _records = new DungeonRecords();
     private Coroutine _endRoutine;
 
     // 지금 씬의 연결 대상
@@ -143,7 +144,31 @@ public class GameManager : MonoBehaviour
 
     public bool IsRunOver { get; private set; }
     public RunResult LastResult { get; private set; }
-    public float PlayTime => Time.time - _runStartTime;
+    public bool InLobby { get; private set; }
+    public float PlayTime => InLobby ? 0f : Time.time - _runStartTime;
+
+    public void PrepareLobby()
+    {
+        StartNewRun();
+        InLobby = true;
+    }
+
+    public void EnterDungeon()
+    {
+        if (!InLobby) return;
+        SaveSystem.Delete();
+        RestartRun();
+        StartCoroutine(ShowDungeonEntrance());
+    }
+
+    private IEnumerator ShowDungeonEntrance()
+    {
+        // 대기실 포탈의 페이드가 끝난 뒤 새 씬에서 안내를 온전히 보여 준다.
+        while (ScreenFader.IsBusy) yield return null;
+        if (InLobby || IsRunOver || Stage != 1) yield break;
+        var dungeon = FindAnyObjectByType<DungeonGenerator2D>();
+        if (dungeon != null) dungeon.ShowStageBanner(Stage);
+    }
 
     // ───────────────────────── 이벤트 ─────────────────────────
 
@@ -207,6 +232,7 @@ public class GameManager : MonoBehaviour
 
     private void OnApplicationQuit()
     {
+        if (_instance == this) _records.Stop();
         if (_instance == this) SaveSystem.Save(); // 게임 중에 창을 닫아도 이어할 수 있게
         _quitting = true;
     }
@@ -274,6 +300,7 @@ public class GameManager : MonoBehaviour
     public bool SaveAndQuitToTitle()
     {
         if (IsRunOver) return false;
+        _records.Stop();
         bool saved = SaveSystem.Save();
         Time.timeScale = 1f;
         GameBgm.FadeOutAll(0.8f);
@@ -281,13 +308,19 @@ public class GameManager : MonoBehaviour
         return saved;
     }
 
-    private void OnRoomEntered(DungeonRoom room) => SaveSystem.Save();
+    private void OnRoomEntered(DungeonRoom room)
+    {
+        if (!InLobby && !IsRunOver) _records.EnterRoom();
+        SaveSystem.Save();
+    }
 
     // ───────────────────────── 런 시작 / 초기화 ─────────────────────────
 
     /// <summary>모든 값을 시작 상태로 되돌린다 (씬은 다시 불러오지 않는다)</summary>
     public void StartNewRun()
     {
+        _records.Stop();
+        InLobby = false;
         if (_endRoutine != null)
         {
             StopCoroutine(_endRoutine);
@@ -333,6 +366,17 @@ public class GameManager : MonoBehaviour
     public void RestartRun()
     {
         StartNewRun();
+        ReloadGameplayScene();
+    }
+
+    public void RestartInLobby()
+    {
+        PrepareLobby();
+        ReloadGameplayScene();
+    }
+
+    private void ReloadGameplayScene()
+    {
         Time.timeScale = 1f; // 일시정지 상태에서 눌러도 풀리도록
         LoadScene(string.IsNullOrEmpty(_gameplayScene) ? SceneManager.GetActiveScene().name : _gameplayScene);
     }
@@ -449,6 +493,7 @@ public class GameManager : MonoBehaviour
     {
         if (_battle.Economy == null && room != null && room.Data != null && room.Data.RoomType == RoomType.Boss)
             NotifyBossDefeated();
+        _records.Checkpoint();
         SaveSystem.Save(); // 전투가 끝날 때마다 자동 저장 (판이 끝났으면 저장하지 않는다)
     }
 
@@ -616,6 +661,7 @@ public class GameManager : MonoBehaviour
     {
         if (IsRunOver || outcome == RunOutcome.None) return;
         IsRunOver = true;
+        _records.Stop(outcome, PlayTime);
         SaveSystem.Delete(); // 죽거나 클리어하면 이어하기는 없다
 
         LastResult = new RunResult

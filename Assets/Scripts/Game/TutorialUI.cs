@@ -161,9 +161,12 @@ public class TutorialUI : MonoBehaviour
     }
 
     /// <summary>튜토리얼을 처음 장부터 연다 (설정의 '다시 보기')</summary>
-    public static void Show()
+    private System.Action _afterClose;
+
+    public static void Show(System.Action afterClose = null)
     {
         if (_instance == null) Bootstrap();
+        _instance._afterClose = afterClose;
         _instance.Open();
     }
 
@@ -248,6 +251,9 @@ public class TutorialUI : MonoBehaviour
         Time.timeScale = _prevTimeScale <= 0f ? 0f : 1f;
         GameSfx.Play(Sfx.UiClick);
         StartCoroutine(ReleaseInputNextFrame()); // 닫는 Esc 가 같은 순간 설정을 열지 않게
+        var callback = _afterClose;
+        _afterClose = null;
+        callback?.Invoke();
     }
 
     private System.Collections.IEnumerator ReleaseInputNextFrame()

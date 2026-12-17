@@ -29,6 +29,8 @@ public class GameSettingsUI : MonoBehaviour
     private Font _font;
     private Canvas _canvas;
     private GameObject _window;
+    private GameObject _recordsPanel;
+    private Text _recordValues;
     private Text _masterValue, _sfxValue, _bgmValue;
     private Slider _master, _sfx, _bgm;
     private Text _shakeLabel, _hitStopLabel, _fullscreenLabel;
@@ -69,6 +71,7 @@ public class GameSettingsUI : MonoBehaviour
         gameObject.AddComponent<GraphicRaycaster>();
 
         BuildCornerButton();
+        BuildRecords();
         BuildWindow();
         _window.SetActive(false);
         GameSettings.Changed += Refresh;
@@ -83,6 +86,12 @@ public class GameSettingsUI : MonoBehaviour
     private void Update()
     {
         EnsureEventSystem();
+        if (_recordsPanel.activeSelf)
+        {
+            if (!GameManager.HasInstance || !GameManager.Instance.InLobby || ScreenFader.IsBusy || EscapePressed())
+                SetRecords(false);
+            return;
+        }
 
         // 덱 보기 창이 Esc 로 닫히는 같은 순간에는 설정을 열지 않는다
         CardPileViewer viewer = IsOpen ? null : FindFirstObjectByType<CardPileViewer>();
@@ -148,6 +157,119 @@ public class GameSettingsUI : MonoBehaviour
         var button = rect.gameObject.AddComponent<Button>();
         button.onClick.AddListener(() => SetOpen(!IsOpen));
         Label("설정", rect, Vector2.zero, rect.sizeDelta, 24, TextColor);
+    }
+
+    public static void HangRecords(RoomGrid grid, Camera camera)
+    {
+        if (_instance == null || grid == null) return;
+        // RoomWalls의 64px 벽 중 위 22px는 윗면, 아래 42px만 벽돌 면이다.
+        const float tile = 64f, face = 42f;
+        var sign = _instance.Element("Records Scroll", grid.transform, Vector2.zero, Vector2.zero);
+        var canvas = sign.gameObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        canvas.worldCamera = camera != null ? camera : Camera.main;
+        canvas.sortingOrder = 5;
+        sign.gameObject.AddComponent<GraphicRaycaster>();
+        sign.sizeDelta = new Vector2(104, face) * 4f;
+        sign.localScale = Vector3.one * (grid.CellSize / (tile * 4f));
+        sign.position = grid.WorldCenter + Vector3.up * grid.FloorWorldSize.y * (.5f + face / (2f * tile * grid.Height));
+        _instance.DrawScroll(sign);
+    }
+
+    private void DrawScroll(RectTransform sign)
+    {
+        // 벽 타일 픽셀 기준으로 그리되 글자는 4배 해상도로 렌더링한다.
+        var edge = new Color32(43, 27, 26, 255);
+        var fold = new Color32(151, 99, 54, 255);
+        var parchment = new Color32(226, 186, 118, 255);
+        var shadow = new Color32(10, 6, 12, 155);
+        Image Strip(float x, float y, float width, float height, Color color)
+        {
+            var strip = Element("Scroll detail", sign, new Vector2(x, y) * 4, new Vector2(width, height) * 4);
+            var image = strip.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        // 양쪽 모서리가 바닥 쪽으로 좁아지는 벽돌 면의 원근을 따른다.
+        Strip(1, -2, 88, 36, shadow);
+        for (int row = 0; row < 4; row++)
+        {
+            int width = 90 - 2 * row;
+            int y = 11 - 8 * row;
+            Strip(0, y, width, 8, edge);
+            Strip(0, y, width - 4, 8, fold);
+            Strip(0, y, width - 8, 8, parchment);
+        }
+        Strip(0, 13, 82, 4, fold);
+        Strip(0, 10, 80, 2, new Color32(245, 207, 140, 255));
+        Strip(0, -16, 84, 4, edge);
+        Strip(0, -14, 80, 4, fold);
+        Strip(0, -12, 76, 2, new Color32(246, 206, 132, 255));
+        Strip(0, 16, 100, 8, edge);
+        Strip(0, 16, 96, 4, new Color32(109, 62, 37, 255));
+        Strip(0, 17, 94, 2, fold);
+        foreach (int side in new[] { -1, 1 })
+        {
+            Strip(45 * side, 16, 8, 10, edge);
+            Strip(45 * side, 16, 4, 6, new Color32(204, 148, 73, 255));
+        }
+        // 붉은 인장
+        Strip(25, -2, 14, 14, new Color32(121, 38, 26, 255));
+        var seal = Strip(25, -1, 10, 8, Color.white);
+        Strip(25, 0, 4, 4, parchment);
+        var title = Label("전적", sign, new Vector2(-34, -4), new Vector2(200, 88), 62, edge);
+        title.fontStyle = FontStyle.Bold;
+        var paper = Strip(0, 0, 104, 42, Color.clear);
+        paper.raycastTarget = true;
+        var read = sign.gameObject.AddComponent<Button>();
+        read.targetGraphic = seal;
+        read.navigation = new Navigation { mode = Navigation.Mode.None };
+        var colors = read.colors;
+        colors.normalColor = new Color32(177, 63, 36, 255);
+        colors.highlightedColor = new Color32(255, 155, 54, 255);
+        colors.pressedColor = new Color32(115, 35, 22, 255);
+        colors.selectedColor = colors.normalColor;
+        read.colors = colors;
+        read.onClick.AddListener(() =>
+        {
+            if (IsOpen || InputBlock.Active || ScreenFader.IsBusy) return;
+            GameSfx.Play(Sfx.UiOpen);
+            SetRecords(true);
+        });
+    }
+
+    private void BuildRecords()
+    {
+        var shade = Element("Records", transform, Vector2.zero, Vector2.zero);
+        shade.anchorMin = Vector2.zero;
+        shade.anchorMax = Vector2.one;
+        shade.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .72f);
+        _recordsPanel = shade.gameObject;
+        var frame = Element("Border", shade, Vector2.zero, new Vector2(728, 568));
+        frame.gameObject.AddComponent<Image>().color = BorderColor;
+        var panel = Element("Panel", frame, Vector2.zero, new Vector2(720, 560));
+        panel.gameObject.AddComponent<Image>().color = PanelColor;
+        Label("탐험 전적", panel, new Vector2(0, 201), new Vector2(580, 66), 44, TextColor);
+        var size = new Vector2(564, 300);
+        var names = Label("누적 플레이 시간\n던전 클리어\n사망 횟수\n최단 클리어 시간",
+            panel, Vector2.zero, size, 30, DimText, TextAnchor.MiddleLeft);
+        _recordValues = Label("", panel, Vector2.zero, size, 30, TextColor, TextAnchor.MiddleRight);
+        names.lineSpacing = _recordValues.lineSpacing = 1.65f;
+        Button(panel, new Vector2(0, -205), new Vector2(222, 62), () => SetRecords(false)).text = "닫기";
+        _recordsPanel.SetActive(false);
+    }
+
+    private void SetRecords(bool open)
+    {
+        _recordsPanel.SetActive(open);
+        if (open)
+        {
+            InputBlock.Take(_recordsPanel);
+            _recordValues.text = $"{DungeonRecords.Total}\n{DungeonRecords.Clears}회\n{DungeonRecords.Deaths}회\n{DungeonRecords.Best}";
+        }
+        else InputBlock.Release(_recordsPanel);
     }
 
     private void BuildWindow()
@@ -242,6 +364,8 @@ public class GameSettingsUI : MonoBehaviour
         if (_saveQuitButton != null)
         {
             bool canSave = CanSave;
+            _saveQuitLabel.text = GameManager.HasInstance && GameManager.Instance.InLobby
+                ? "타이틀로 돌아가기" : "저장 후 종료";
             _saveQuitButton.interactable = canSave;
             _saveQuitLabel.color = canSave ? TextColor : new Color(TextColor.r, TextColor.g, TextColor.b, 0.35f);
         }

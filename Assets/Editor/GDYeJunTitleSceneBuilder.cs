@@ -97,7 +97,8 @@ public static class GDYeJunTitleSceneBuilder
         GameObject menuGo = new GameObject("GD_YeJun_Title_Menu", typeof(GDYeJunTitleMenu));
         GDYeJunTitleMenu menu = menuGo.GetComponent<GDYeJunTitleMenu>();
 
-        Button start = MakeButton("Start Button", canvasRect, "게임 시작", new Vector2(460,92),
+        menu.playerSheet = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Image/PlayerImage.png");
+        Button start = MakeButton("Start Button", canvasRect, "시작하기", new Vector2(460,92),
             new Vector2(0, -18), red, pale);
         Button how = MakeButton("Help Button", canvasRect, "조작 설명", new Vector2(460,92),
             new Vector2(0, -126), ColorFromHex("303139"), pale);

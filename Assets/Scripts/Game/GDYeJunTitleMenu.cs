@@ -13,6 +13,8 @@ namespace GreedDungeon.YeJun
     {
         [Header("Optional: Set the exact gameplay scene name once the team confirms it")]
         public string gameplaySceneName = "";
+        public Texture2D playerSheet;
+        private CharacterPicker _picker;
 
         [Header("Generated UI References")]
         public GameObject helpPanel;
@@ -90,6 +92,22 @@ namespace GreedDungeon.YeJun
         public void StartGame()
         {
             GameSfx.Play(Sfx.UiClick);
+            if (!TutorialUI.Done && !TutorialUI.SuppressAuto)
+                TutorialUI.Show(OpenPicker);
+            else
+                OpenPicker();
+        }
+
+        private void OpenPicker()
+        {
+            if (this == null) return;
+            if (_picker == null)
+                _picker = CharacterPicker.Create(playerSheet, _systemFont, StartSelected);
+            _picker.Show();
+        }
+
+        private void StartSelected()
+        {
             if (newGameConfirmPanel != null && SaveSystem.Load() != null)
             {
                 newGameConfirmPanel.SetActive(true);
@@ -115,9 +133,8 @@ namespace GreedDungeon.YeJun
 
         private void BeginNewGame()
         {
-            // 새 판으로 시작: 저장을 지우고, 이전 판의 덱·골드·체력·처치 수를 초기화한다
-            SaveSystem.Delete();
-            GameManager.Instance.StartNewRun();
+            // 기존 저장은 대기실에서 실제로 포탈을 이용할 때까지 유지한다.
+            GameManager.Instance.PrepareLobby();
 
             if (!string.IsNullOrWhiteSpace(gameplaySceneName))
             {
