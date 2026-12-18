@@ -391,7 +391,7 @@ public class GameSfx : MonoBehaviour
 
     private void OnEnemyDied(EnemyHealth health) => Play(Sfx.EnemyDeath);
 
-    private void OnPlayerDamaged(DamageInfo info, DamageResult result)
+    internal static void OnPlayerDamaged(DamageInfo info, DamageResult result)
     {
         if (result.HealthLost > 0) Play(Sfx.PlayerHurt);
         else if (result.Absorbed > 0) Play(Sfx.PlayerBlock);

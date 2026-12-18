@@ -60,7 +60,7 @@ public class TutorialUI : MonoBehaviour
 
     private static readonly Page[] Pages =
     {
-        new Page("훈련방에 오신 것을 환영합니다", "가운데는 <b>망자의 병사</b>, 아래는 내 캐릭터입니다.\n\n이곳에서 한 턴을 연습해 보세요. 체력과 덱은 그대로 유지됩니다."),
+        new Page("훈련방에 오신 것을 환영합니다", "가운데는 <b>망자의 병사</b>, 아래는 내 캐릭터입니다.\n\n이곳에서 한 턴을 연습해 보세요. 훈련 중에 입은 피해는 본편에 남지 않습니다."),
         new Page("한 칸 다가가기", "병사가 바로 앞에 있어야 공격할 수 있습니다.\n\n<color=#FFD47A>W 또는 ↑</color>를 눌러 한 칸 다가가세요. 매 턴 첫 이동은 무료입니다."),
         new Page("코스트 확인하기", "왼쪽 마름모의 <b>3 / 3</b>은 남은 코스트와 최대 코스트입니다.\n\n첫 이동은 무료라서 아직 3이 남았습니다. 추가 이동은 한 칸에 1씩 듭니다.", "Cost"),
         new Page("베기 사용하기", "아래 <b>베기</b> 카드를 병사에게 끌어 놓으세요.\n\n카드 왼쪽 위의 숫자만큼 코스트를 씁니다. 이 카드는 1을 씁니다.", "Hand"),
@@ -298,6 +298,9 @@ public class TutorialUI : MonoBehaviour
     private float _oldAlpha;
     private Step Current => (Step)_page;
 
+    private PlayerHealthUI _healthUI;
+    private PlayerHealth _savedHealth;
+
     private bool BeginTraining()
     {
         var player = FindAnyObjectByType<GridPlayer>();
@@ -372,6 +375,12 @@ public class TutorialUI : MonoBehaviour
         cards.AddComponent<CardEffectRunner>().ConfigureTraining(_battle, _hand, _actor);
         _battle.ConfigureTraining(_actor, _hand, _data.Attack);
         unit.SetActive(true);
+        _healthUI = _hud.GetComponentInChildren<PlayerHealthUI>(true);
+        if (_healthUI)
+        {
+            _savedHealth = _healthUI.Health;
+            _healthUI.BindHealth(_battle.PlayerHealth);
+        }
         cards.SetActive(true);
         SkillVfx.AttachTraining(cards.GetComponent<CardEngineHost>(), _battle);
         _actor.EnterRoom(_room.Grid, _room.Grid.Center + Vector2Int.down * 2, false);
@@ -385,6 +394,7 @@ public class TutorialUI : MonoBehaviour
         _strike = _data.Strike;
         _portal = null;
         _battle.StartTraining(_room);
+        if (GameFx.Instance) GameFx.Instance.SetTrainingBattle(_battle);
         _battle.PlayerTurnStarted += OnNewTurn;
         _hand.AddCard(_strike);
         _completedThrough = 0;
@@ -428,6 +438,10 @@ public class TutorialUI : MonoBehaviour
 
     private void EndTraining()
     {
+        if (GameFx.Instance) GameFx.Instance.SetTrainingBattle(null);
+        if (_healthUI) _healthUI.BindHealth(_savedHealth);
+        _healthUI = null;
+        _savedHealth = null;
         if (_viewingMap)
         {
             if (FullMapUI.IsOpen) FindAnyObjectByType<FullMapUI>()?.Close();

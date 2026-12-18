@@ -17,7 +17,7 @@ public class PlayerHealthUI : MonoBehaviour
     [Tooltip("체력 숫자 표시 (예: 20 / 20)")]
     [SerializeField] private TMP_Text _text;
 
-    [Tooltip("선택: 체력 바. Image Type 을 Filled 로 설정한 Image")]
+    [Tooltip("선택: 현재 체력 비율에 따라 너비가 바뀌는 Image")]
     [SerializeField] private Image _fill;
 
     [Tooltip("{0} = 현재 체력, {1} = 최대 체력")]
@@ -40,7 +40,20 @@ public class PlayerHealthUI : MonoBehaviour
     // Block / Status Text 를 연결하지 않았을 때: 체력 칸 바로 아래에 만드는 줄 (방어도 · 상태 이상 + 유물)
     private PlayerHudExtras _extras;
 
-    private void OnEnable()
+    internal PlayerHealth Health => _health;
+
+    internal void BindHealth(PlayerHealth source)
+    {
+        if (_health == source) return;
+        if (isActiveAndEnabled) Unsubscribe();
+        _health = source;
+        if (isActiveAndEnabled) Subscribe();
+    }
+
+    private void OnEnable() => Subscribe();
+    private void OnDisable() => Unsubscribe();
+
+    private void Subscribe()
     {
         if (_health == null)
         {
@@ -53,7 +66,7 @@ public class PlayerHealthUI : MonoBehaviour
         Refresh();
     }
 
-    private void OnDisable()
+    private void Unsubscribe()
     {
         if (_health != null) _health.HealthChanged -= OnHealthChanged;
         UnbindExtras();
@@ -116,6 +129,23 @@ public class PlayerHealthUI : MonoBehaviour
         Apply(_health.CurrentHealth, _health.MaxHealth);
     }
 
+    private const int HealthSteps = 30;
+
+    private void UpdateBar(int current, int max)
+    {
+        if (!_fill) return;
+        // 스프라이트가 없는 Image도 왼쪽 끝을 고정한 채 한 줄로 줄어들게 한다.
+        var rect = _fill.rectTransform;
+        if (rect.pivot.x != 0f)
+        {
+            float left = rect.offsetMin.x;
+            rect.pivot = new Vector2(0f, rect.pivot.y);
+            rect.anchoredPosition = new Vector2(left, rect.anchoredPosition.y);
+        }
+        int steps = max > 0 ? Mathf.CeilToInt(current * (float)HealthSteps / max) : 0;
+        rect.localScale = new Vector3(Mathf.Clamp01(steps / (float)HealthSteps), 1f, 1f);
+    }
+
     private void Apply(int current, int max)
     {
         int block = _shield != null ? _shield.Amount : 0;
@@ -138,7 +168,7 @@ public class PlayerHealthUI : MonoBehaviour
             main += $"  <color=#{ColorUtility.ToHtmlStringRGB(_statusColor)}>{status}</color>";
 
         if (_text != null) _text.text = main;
-        if (_fill != null) _fill.fillAmount = max > 0 ? (float)current / max : 0f;
+        UpdateBar(current, max);
 
         if (_blockText != null)
         {

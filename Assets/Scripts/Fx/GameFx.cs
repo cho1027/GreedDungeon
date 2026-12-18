@@ -123,8 +123,32 @@ public class GameFx : MonoBehaviour
         BuildScreenUI();
     }
 
+    private BattleTurnManager _training;
+    private BattleTurnManager ActiveBattle => _training ? _training : _battle;
+
+    internal void SetTrainingBattle(BattleTurnManager training)
+    {
+        if (_training == training) return;
+        if (_training && _training.PlayerHealth)
+        {
+            _training.PlayerHealth.Damaged -= OnPlayerDamaged;
+            _training.PlayerHealth.Damaged -= GameSfx.OnPlayerDamaged;
+        }
+        // 방 전환 후 흔들림 종료 시 이전 방의 카메라 위치로 돌아가지 않도록 한다.
+        if (_shaking && _cam) _cam.transform.position = _camBase;
+        _shaking = false;
+        _vignetteFlash = 0f;
+        _training = training;
+        if (_training && _training.PlayerHealth)
+        {
+            _training.PlayerHealth.Damaged += OnPlayerDamaged;
+            _training.PlayerHealth.Damaged += GameSfx.OnPlayerDamaged;
+        }
+    }
+
     private void OnDestroy()
     {
+        SetTrainingBattle(null);
         if (Instance == this) Instance = null;
         if (_hitstopUntil > 0f) Time.timeScale = _savedTimeScale;
         EnemyHealth.AnyDamaged -= OnEnemyDamaged;
@@ -240,12 +264,13 @@ public class GameFx : MonoBehaviour
 
     private void OnPlayerDamaged(DamageInfo info, DamageResult result)
     {
-        if (_player == null) return;
-        Vector3 pos = _player.transform.position;
+        var target = _training ? _training.Player : _player;
+        if (!target) return;
+        Vector3 pos = target.transform.position;
         if (result.HealthLost > 0)
         {
-            FlashSprites(_player.transform, BloodBright, 0.18f);
-            Punch(_player.transform, 0.85f, 0.14f);
+            FlashSprites(target.transform, BloodBright, 0.18f);
+            Punch(target.transform, 0.85f, 0.14f);
             Text(pos + Vector3.up * 0.6f * Cell, $"-{result.HealthLost}", BloodBright, 1.25f);
             BloodBurst(pos, 10 + result.HealthLost, 1.2f);
             FlashVignette(new Color(0.6f, 0f, 0f, 1f), 0.5f);
@@ -394,7 +419,7 @@ public class GameFx : MonoBehaviour
         }
     }
 
-    private RoomGrid Grid => _battle != null && _battle.CurrentRoom != null ? _battle.CurrentRoom.Grid :
+    private RoomGrid Grid => ActiveBattle != null && ActiveBattle.CurrentRoom != null ? ActiveBattle.CurrentRoom.Grid :
         _player != null ? _player.CurrentRoom : null;
 
     public void BloodBurst(Vector3 pos, int count, float force)
@@ -660,7 +685,7 @@ public class GameFx : MonoBehaviour
     public void Shake(float amplitude, float duration)
     {
         if (!GameSettings.ScreenShake) return;
-        if (_battle != null && _battle.IsCutscene) return;
+        if (ActiveBattle != null && ActiveBattle.IsCutscene) return;
         Camera cam = _player != null && _player.Camera != null ? _player.Camera : Camera.main;
         if (cam == null) return;
         if (!_shaking)
@@ -741,10 +766,10 @@ public class GameFx : MonoBehaviour
         if (_shaking)
         {
             _shakeTime += dt;
-            bool stop = _cam == null || _shakeTime >= _shakeDuration || (_battle != null && _battle.IsCutscene);
+            bool stop = _cam == null || _shakeTime >= _shakeDuration || (ActiveBattle != null && ActiveBattle.IsCutscene);
             if (stop)
             {
-                if (_cam != null && !(_battle != null && _battle.IsCutscene)) _cam.transform.position = _camBase;
+                if (_cam != null && !(ActiveBattle != null && ActiveBattle.IsCutscene)) _cam.transform.position = _camBase;
                 _shaking = false;
             }
             else
@@ -951,12 +976,13 @@ public class GameFx : MonoBehaviour
         Vector2 size = grid.FloorWorldSize;
         _vignette.transform.position = new Vector3(center.x, center.y, center.z - 0.05f);
         _vignette.transform.localScale = new Vector3(size.x * 1.3f, size.y * 1.45f, 1f);
-        bool combat = _battle != null && _battle.IsInCombat;
+        bool combat = ActiveBattle != null && ActiveBattle.IsInCombat;
+        var health = _training ? _training.PlayerHealth : _playerHealth;
         float baseAlpha = combat ? 0.62f : 0.45f;
         Color col = new Color(0f, 0f, 0f, baseAlpha);
 
-        if (_playerHealth != null && combat && !_playerHealth.IsDead && _playerHealth.MaxHealth > 0 &&
-            _playerHealth.CurrentHealth <= _playerHealth.MaxHealth * 0.3f)
+        if (health != null && combat && !health.IsDead && health.MaxHealth > 0 &&
+            health.CurrentHealth <= health.MaxHealth * 0.3f)
         {
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.5f);
             col = Color.Lerp(col, new Color(0.45f, 0f, 0f, 0.8f), 0.35f + 0.35f * pulse);
