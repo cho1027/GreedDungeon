@@ -260,7 +260,7 @@ public class DungeonGenerator2D : MonoBehaviour
         yield return null;
         while (ScreenFader.IsBusy) yield return null;
         if (GameFx.Instance != null)
-            GameFx.Instance.Banner("대기실", "중앙 포탈로 입장  ·  오른쪽 아래 옷장에서 스킨 변경", new Color(0.95f, 0.78f, 0.35f), 2f);
+            GameFx.Instance.Banner("대기실", "", new Color(0.95f, 0.78f, 0.35f), 2f);
     }
 
     /// <summary>다음 스테이지 던전을 만든다 (유물 등 런 데이터는 유지, 방 사용 기록만 초기화)</summary>

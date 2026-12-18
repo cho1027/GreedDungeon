@@ -46,7 +46,7 @@ public class TutorialUI : MonoBehaviour
         private set { PlayerPrefs.SetInt(DoneKey, value ? 1 : 0); PlayerPrefs.Save(); }
     }
 
-    private enum Step { Welcome, Move, Cost, Attack, Danger, EndTurn, Health, Deck, Map, Duel, Portal }
+    private enum Step { Welcome, Move, Cost, Attack, Danger, EndTurn, Health, Deck, Map, Duel, Portal, Records, Wardrobe, Farewell }
     private struct Page
     {
         public string Title, Body, Target;
@@ -70,7 +70,10 @@ public class TutorialUI : MonoBehaviour
         new Page("덱과 버린 카드", "왼쪽은 뽑을 카드, 오른쪽은 버린 카드입니다. 덱이 비면 버린 카드를 섞어 다시 뽑습니다.\n\n실전에서는 더미를 눌러 내용을 확인하세요.", "DeckPile"),
         new Page("던전 탐색", "오른쪽 위 <b>미니맵을 클릭</b>해 전체 지도를 열어 보세요.\n\n현재 위치와 연결된 방을 확인한 뒤, 화면을 클릭하거나 <b>M 또는 Esc</b>로 지도를 닫으세요.", "Minimap"),
         new Page("망자의 병사 처치", "병사 옆으로 이동해 <b>베기</b>를 사용하세요. 코스트가 부족하면 턴을 종료하세요."),
-        new Page("포탈로 돌아가기", "병사를 처치해 포탈이 열렸습니다.")
+        new Page("포탈로 돌아가기", "병사를 처치해 포탈이 열렸습니다."),
+        new Page("탐험 전적", "위쪽 벽의 <b>전적</b> 두루마리 바로 아래에 서서 <color=#FFD47A>F 키</color>를 누르면 탐험 기록이 열립니다.\n\n▶ 버튼으로 최근 탐험도 살펴볼 수 있습니다."),
+        new Page("옷장에서 스킨 바꾸기", "오른쪽 아래 <b>옷장</b> 바로 옆에 서서 <color=#FFD47A>F 키</color>를 누르면 스킨을 바꿀 수 있습니다.\n\n왼쪽에서 스킨을 고르고 오른쪽에서 모습을 확인한 뒤 착용하세요."),
+        new Page("모험가님의 건투를 빕니다!", "훈련을 모두 마쳤습니다.\n\n준비가 되면 <color=#FFD47A>중앙 포탈</color>로 걸어 들어가세요. 던전 탐험이 시작됩니다.")
     };
 
     private Font _font;
@@ -131,6 +134,16 @@ public class TutorialUI : MonoBehaviour
     {
         if (IsOpen)
         {
+            if (InLobbyGuide)
+            {
+                if (!_lobbyPlayer || !_wardrobe || !_settings || !_lobbyPlayer.CurrentRoom)
+                {
+                    CloseTutorial();
+                    return;
+                }
+                HandleKeys();
+                return;
+            }
             if (_viewingMap)
             {
                 if (FullMapUI.IsOpen) return;
@@ -218,7 +231,7 @@ public class TutorialUI : MonoBehaviour
 
     private void Next()
     {
-        if (Waiting || _continueAt > 0 || _actor.IsMoving) return;
+        if (Waiting || _continueAt > 0 || (_actor && _actor.IsMoving)) return;
         if (_page >= Pages.Length - 1) { CloseTutorial(); return; }
         GameSfx.Play(Sfx.CardHover);
         SetPage(_page + 1);
@@ -291,6 +304,7 @@ public class TutorialUI : MonoBehaviour
         var map = FindAnyObjectByType<MinimapUI>();
         _data = Resources.Load<TutorialRoomData>("GreedDungeon/TutorialRoom");
         if (!player || !player.Camera || !map || !_data || !_data.RoomPrefab) return false;
+        _lobbyPlayer = player;
         _minimap = map;
         _hud = map.transform.parent;
         var state = Random.state;
@@ -440,6 +454,50 @@ public class TutorialUI : MonoBehaviour
         _cost = null;
     }
 
+    private GridPlayer _lobbyPlayer;
+    private GameSettingsUI _settings;
+    private GreedDungeon.YeJun.LobbyWardrobe _wardrobe;
+    private bool InLobbyGuide => _page >= (int)Step.Records;
+    private bool ReturnsToLobby => GameManager.HasInstance && GameManager.Instance.InLobby;
+
+    private void ReturnFromTraining()
+    {
+        if (!ReturnsToLobby) { CloseTutorial(); return; }
+        _settings = FindAnyObjectByType<GameSettingsUI>();
+        _wardrobe = FindAnyObjectByType<GreedDungeon.YeJun.LobbyWardrobe>();
+        if (!_settings || !_wardrobe || !_lobbyPlayer) { CloseTutorial(); return; }
+        EndTraining();
+        SetPage((int)Step.Records);
+    }
+
+    private void FocusLobby()
+    {
+        var screen = ((RectTransform)_root.transform).rect;
+        Rect box;
+        if (Current == Step.Records)
+        {
+            if (!_settings.RecordsSign) return;
+            box = BoundsOf(_settings.RecordsSign);
+        }
+        else
+        {
+            var grid = _lobbyPlayer.CurrentRoom;
+            var cam = _lobbyPlayer.Camera;
+            var world = Current == Step.Wardrobe ? _wardrobe.transform.position : grid.GridToWorld(grid.Center);
+            Vector2 Local(Vector3 position)
+            {
+                RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)_root.transform,
+                    cam.WorldToScreenPoint(position), null, out var local);
+                return local;
+            }
+            var center = Local(world);
+            float size = Vector2.Distance(center, Local(world + Vector3.right * grid.WorldCellSize)) * 1.15f;
+            box = new Rect(center - Vector2.one * (size / 2), Vector2.one * size);
+        }
+        _mapClick.gameObject.SetActive(false);
+        DrawFocus(screen, box);
+    }
+
     private void SetPage(int index)
     {
         _page = Mathf.Clamp(index, 0, Pages.Length - 1);
@@ -449,7 +507,18 @@ public class TutorialUI : MonoBehaviour
         var p = Pages[_page];
         _title.text = p.Title;
         _body.text = p.Body;
-        _pageLabel.text = $"훈련방    {_page + 1:00} / {Pages.Length:00}";
+        int total = ReturnsToLobby ? Pages.Length : (int)Step.Portal + 1;
+        _pageLabel.text = $"{(InLobbyGuide ? "대기실" : "훈련방")}    {_page + 1:00} / {total:00}";
+        if (InLobbyGuide)
+        {
+            _root.SetActive(true);
+            _hasFocus = false;
+            _prevButton.interactable = false;
+            _nextButton.interactable = true;
+            _nextLabel.text = Current == Step.Farewell ? "훈련 마치기" : "다음  ▶";
+            FocusLobby();
+            return;
+        }
         _target = p.Target == null ? null : _hud.Find(p.Target) as RectTransform;
         _second = Current == Step.Deck ? _hud.Find("DiscardPile") as RectTransform : null;
         _nextButton.interactable = !Waiting;
@@ -529,7 +598,7 @@ public class TutorialUI : MonoBehaviour
         {
             _handInput.blocksRaycasts = false;
             _hand.ClearHand();
-            _portal = StagePortal.Create(_room, cell, _actor, CloseTutorial);
+            _portal = StagePortal.Create(_room, cell, _actor, ReturnFromTraining);
             SetPage((int)Step.Portal);
         }
         else if (Current == Step.Duel) UpdateDuelHint();
@@ -610,6 +679,12 @@ public class TutorialUI : MonoBehaviour
     private void LateUpdate()
     {
         if (!IsOpen) return;
+        if (InLobbyGuide)
+        {
+            if (_root.activeSelf && _settings && _wardrobe && _lobbyPlayer && _lobbyPlayer.CurrentRoom)
+                FocusLobby();
+            return;
+        }
         if (Current == Step.Duel && _battle && _battle.IsPlayerDead)
         {
             _battle.PlayerHealth.ResetHealth();
@@ -716,6 +791,11 @@ public class TutorialUI : MonoBehaviour
             float bottom = Current == Step.Attack ? screen.yMin : center.y - 3.1f * cell;
             box = Rect.MinMaxRect(center.x - cell * 2.4f, bottom, center.x + cell * 2.4f, center.y + cell * 2);
         }
+        DrawFocus(screen, box);
+    }
+
+    private void DrawFocus(Rect screen, Rect box)
+    {
         float blend = _hasFocus ? 1 - Mathf.Exp(-12f * Time.unscaledDeltaTime) : 1;
         // 새 대상의 중심은 고정하고 테두리만 좁힌다. 설명창은 최종 크기를 기준으로 배치한다.
         _focusBox = box;

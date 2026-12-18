@@ -162,6 +162,7 @@ public class GameSettingsUI : MonoBehaviour
 
     private RectTransform _wallScroll;
     private GridPlayer _lobbyPlayer;
+    private Text _recordsTitle;
 
     private void LateUpdate()
     {
@@ -191,6 +192,20 @@ public class GameSettingsUI : MonoBehaviour
         _wallScroll.anchoredPosition = (bottom + top) * .5f;
         _wallScroll.localScale = Vector3.one * (Vector2.Distance(top, bottom) / (face * 4f));
         if (!_wallScroll.gameObject.activeSelf) _wallScroll.gameObject.SetActive(true);
+
+        bool near = _lobbyPlayer.Cell == new Vector2Int(grid.Center.x, grid.Height - 1)
+            && !_lobbyPlayer.IsMoving && !_lobbyPlayer.InputLocked && !InputBlock.Active
+            && !IsOpen && !ScreenFader.IsBusy;
+        _recordsTitle.text = near ? "[F] 전적" : "전적";
+        _recordsTitle.fontSize = near ? 48 : 62;
+        if (!near) return;
+#if ENABLE_INPUT_SYSTEM
+        if (Keyboard.current == null || !Keyboard.current.fKey.wasPressedThisFrame) return;
+#else
+        if (!Input.GetKeyDown(KeyCode.F)) return;
+#endif
+        GameSfx.Play(Sfx.UiOpen);
+        SetRecords(true);
     }
 
     private void DrawScroll(RectTransform sign)
@@ -234,28 +249,14 @@ public class GameSettingsUI : MonoBehaviour
         }
         // 붉은 인장
         Strip(25, -2, 14, 14, new Color32(121, 38, 26, 255));
-        var seal = Strip(25, -1, 10, 8, Color.white);
+        Strip(25, -1, 10, 8, new Color32(177, 63, 36, 255));
         Strip(25, 0, 4, 4, parchment);
-        var title = Label("전적", sign, new Vector2(-34, -4), new Vector2(200, 88), 62, edge);
-        title.fontStyle = FontStyle.Bold;
-        var paper = Strip(0, 0, 104, 42, Color.clear);
-        paper.raycastTarget = true;
-        var read = sign.gameObject.AddComponent<Button>();
-        read.targetGraphic = seal;
-        read.navigation = new Navigation { mode = Navigation.Mode.None };
-        var colors = read.colors;
-        colors.normalColor = new Color32(177, 63, 36, 255);
-        colors.highlightedColor = new Color32(255, 155, 54, 255);
-        colors.pressedColor = new Color32(115, 35, 22, 255);
-        colors.selectedColor = colors.normalColor;
-        read.colors = colors;
-        read.onClick.AddListener(() =>
-        {
-            if (IsOpen || InputBlock.Active || ScreenFader.IsBusy) return;
-            GameSfx.Play(Sfx.UiOpen);
-            SetRecords(true);
-        });
+        _recordsTitle = Label("전적", sign, new Vector2(-34, -4), new Vector2(200, 88), 62, edge);
+        _recordsTitle.fontStyle = FontStyle.Bold;
+        _recordsTitle.raycastTarget = false;
     }
+
+    internal RectTransform RecordsSign => _wallScroll;
 
     private void BuildRecords()
     {
@@ -279,7 +280,7 @@ public class GameSettingsUI : MonoBehaviour
         names.lineSpacing = _recordValues.lineSpacing = 1.35f;
 
         var page = _recentPage.transform;
-        Label("최근 플레이", page, new Vector2(0, 201), new Vector2(480, 66), 44, TextColor);
+        Label("최근 탐험", page, new Vector2(0, 201), new Vector2(480, 66), 44, TextColor);
         Button(page, new Vector2(-282, 201), new Vector2(84, 66), () => ShowRecent(false)).text = "◀";
         _empty = Label("아직 끝까지 플레이한 판이 없습니다.", page, Vector2.zero, size, 28, DimText).gameObject;
         _rows = Element("Result", page, Vector2.zero, size).gameObject;

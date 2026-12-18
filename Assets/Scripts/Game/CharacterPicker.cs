@@ -9,7 +9,7 @@ namespace GreedDungeon.YeJun
 {
     public sealed class CharacterPicker : MonoBehaviour
     {
-        private static readonly string[] Names = { "기본", "청록의 파수꾼", "붉은 황혼" };
+        private static readonly string[] Names = { "기본", "파랑", "빨강" };
         private static readonly Color Gold = new Color32(247, 201, 125, 255);
         private static readonly Color Ink = new Color32(28, 22, 29, 255);
         private static readonly Color Muted = new Color32(185, 164, 147, 255);

@@ -81,20 +81,12 @@ namespace GreedDungeon.YeJun
             _prompt.localScale = Vector3.one * (step / 90f);
             _prompt.sizeDelta = _label.rectTransform.sizeDelta = new Vector2(near ? 128 : 80, 34);
             _label.text = near ? "[F] 옷장" : "옷장";
-            if (_player.IsMoving) return;
+            if (!near || _player.IsMoving) return;
 #if ENABLE_INPUT_SYSTEM
-            bool use = Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame;
-            var pointer = Pointer.current;
-            bool click = pointer != null && pointer.press.wasPressedThisFrame;
-            Vector2 mouse = pointer == null ? Vector2.zero : pointer.position.ReadValue();
+            if (Keyboard.current == null || !Keyboard.current.fKey.wasPressedThisFrame) return;
 #else
-            bool use = Input.GetKeyDown(KeyCode.F);
-            bool click = Input.GetMouseButtonDown(0);
-            Vector2 mouse = Input.mousePosition;
+            if (!Input.GetKeyDown(KeyCode.F)) return;
 #endif
-            Vector2 delta = mouse - (Vector2)point;
-            if (!(near && use) && !(click && (Mathf.Max(Mathf.Abs(delta.x), Mathf.Abs(delta.y)) < step * .5f ||
-                RectTransformUtility.RectangleContainsScreenPoint(_prompt, mouse)))) return;
             if (!_picker) _picker = CharacterPicker.Create(_player.GetComponent<PlayerSpriteAnimator>(), _font);
             _picker.Show();
         }
