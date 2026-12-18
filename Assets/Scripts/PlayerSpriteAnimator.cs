@@ -35,6 +35,8 @@ public class PlayerSpriteAnimator : MonoBehaviour
     private bool _wasMoving;
     private Vector2Int _lastFacing;
 
+    private float AnimationTime => _player && _player.Training ? Time.unscaledTime : Time.time;
+
     private void Awake()
     {
         _player = GetComponent<GridPlayer>();
@@ -89,7 +91,7 @@ public class PlayerSpriteAnimator : MonoBehaviour
 
     private void OnFacingChanged(Vector2Int dir)
     {
-        _turnStart = Time.time;
+        _turnStart = AnimationTime;
         ApplyDirection();
     }
 
@@ -123,14 +125,14 @@ public class PlayerSpriteAnimator : MonoBehaviour
         // 걸음 시작 감지: GridPlayer 이동 중이거나 (카드 돌진 등) 위치가 바뀌었을 때
         bool moving = (_player != null && _player.IsMoving) || (transform.position - _lastPos).sqrMagnitude > 1e-6f;
         _lastPos = transform.position;
-        if (moving && !_wasMoving && Time.time - _stepStart > _stepTime * 0.6f)
+        if (moving && !_wasMoving && AnimationTime - _stepStart > _stepTime * 0.6f)
         {
-            _stepStart = Time.time;
+            _stepStart = AnimationTime;
             _stepCount++;
         }
-        else if (moving && Time.time - _stepStart >= _stepTime)
+        else if (moving && AnimationTime - _stepStart >= _stepTime)
         {
-            _stepStart = Time.time; // 계속 이동 중이면 다음 걸음
+            _stepStart = AnimationTime; // 계속 이동 중이면 다음 걸음
             _stepCount++;
         }
         _wasMoving = moving;
@@ -138,7 +140,7 @@ public class PlayerSpriteAnimator : MonoBehaviour
         float height = _body.sprite != null ? _body.sprite.bounds.size.y : 1f;
         float y = 0f, tilt = 0f;
 
-        float st = (Time.time - _stepStart) / _stepTime;
+        float st = (AnimationTime - _stepStart) / _stepTime;
         if (st >= 0f && st < 1f)
         {
             y = Mathf.Sin(st * Mathf.PI) * _hopHeight * height;
@@ -146,9 +148,9 @@ public class PlayerSpriteAnimator : MonoBehaviour
         }
         else
         {
-            float tt = (Time.time - _turnStart) / _turnTime;
+            float tt = (AnimationTime - _turnStart) / _turnTime;
             if (tt >= 0f && tt < 1f) y = Mathf.Sin(tt * Mathf.PI) * _turnHop * height;
-            else y = (Mathf.Sin(Time.time * _idleSpeed * Mathf.PI) * 0.5f + 0.5f) * _idleBob * height;
+            else y = (Mathf.Sin(AnimationTime * _idleSpeed * Mathf.PI) * 0.5f + 0.5f) * _idleBob * height;
         }
 
         // 픽셀 그림이 흐려지지 않게 그림 1픽셀 단위로 맞춘다

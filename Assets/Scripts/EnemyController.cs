@@ -323,7 +323,7 @@ public class EnemyController : MonoBehaviour, IEnemyTurnActor, IEnemyCombatListe
         ClearIntent();
 
         if (!IsAlive || manager.IsPlayerDead) yield break;
-        if (_afterActPause > 0f) yield return new WaitForSeconds(_afterActPause);
+        if (_afterActPause > 0f) yield return BattleTurnManager.Delay(Manager, _afterActPause);
 
         // 4) 다음 행동을 정해 두기만 한다 (이동이 필요한지 판단용, 아직 화면에 보여주지 않음)
         _intentHidden = true;
@@ -336,7 +336,7 @@ public class EnemyController : MonoBehaviour, IEnemyTurnActor, IEnemyCombatListe
             else yield return StartCoroutine(MoveTowardPlayer(_chaseSteps));
 
             if (!IsAlive) { _intentHidden = false; yield break; }
-            if (_postMoveDelay > 0f) yield return new WaitForSeconds(_postMoveDelay);
+            if (_postMoveDelay > 0f) yield return BattleTurnManager.Delay(Manager, _postMoveDelay);
         }
 
         // 6) 상태 이상 턴 처리 (광폭화 남은 턴 등)
@@ -349,7 +349,7 @@ public class EnemyController : MonoBehaviour, IEnemyTurnActor, IEnemyCombatListe
         {
             RefreshIntent();
             if (_intentView != null && IsIntentVisible) _intentView.PlayPop();
-            if (_afterIntentPause > 0f) yield return new WaitForSeconds(_afterIntentPause);
+            if (_afterIntentPause > 0f) yield return BattleTurnManager.Delay(Manager, _afterIntentPause);
         }
     }
 
@@ -390,7 +390,7 @@ public class EnemyController : MonoBehaviour, IEnemyTurnActor, IEnemyCombatListe
             return;
         }
 
-        EnemyAction action = _selector.Choose(this);
+        EnemyAction action = Manager && Manager.Training ? Manager.TrainingAction : _selector.Choose(this);
         if (action == null) return;
 
         ShowIntent(action);
@@ -464,7 +464,7 @@ public class EnemyController : MonoBehaviour, IEnemyTurnActor, IEnemyCombatListe
 
         // 보스 유물 '눈먼 투구': 예고 아이콘과 바닥 범위를 보여주지 않는다 (행동 자체는 그대로)
         // 적 턴 중 '정해 두기만 한' 예고도 이동이 끝날 때까지 숨긴다
-        bool hidden = RelicEffects.HidesEnemyIntent || _intentHidden;
+        bool hidden = (!(Manager && Manager.Training) && RelicEffects.HidesEnemyIntent) || _intentHidden;
         if (_intentView != null)
         {
             if (hidden) _intentView.Hide();
@@ -575,7 +575,7 @@ public class EnemyController : MonoBehaviour, IEnemyTurnActor, IEnemyCombatListe
         float t = 0f;
         while (t < _moveTime)
         {
-            t += Time.deltaTime;
+            t += Manager && Manager.Training ? Time.unscaledDeltaTime : Time.deltaTime;
             transform.position = Vector3.Lerp(from, to, Mathf.Clamp01(t / _moveTime));
             yield return null;
         }

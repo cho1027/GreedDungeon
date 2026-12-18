@@ -15,6 +15,14 @@ public class CardEffectRunner : MonoBehaviour
 
     private CardEngineHost _host;
 
+    // 동적으로 만든 훈련 플레이어는 활성화 전에 씬 참조를 연결한다.
+    internal void ConfigureTraining(BattleTurnManager battle, HandUI hand, GridPlayer player)
+    {
+        _battle = battle;
+        _hand = hand;
+        _player = player;
+    }
+
     private void Awake()
     {
         if (_deck == null) _deck = GetComponent<DeckManager>();

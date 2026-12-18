@@ -285,10 +285,19 @@ public class SkillVfx : MonoBehaviour
         if (_instance == this) _instance = null;
     }
 
+    // 훈련방은 본편과 다른 그리드를 사용하며, 방을 닫을 때 효과도 함께 정리한다.
+    internal static void AttachTraining(CardEngineHost host, BattleTurnManager battle)
+    {
+        var fx = host.gameObject.AddComponent<SkillVfx>();
+        fx._battle = battle;
+        fx._engine = host.Engine;
+        fx._engine.CardResolved += fx.OnCardResolved;
+    }
+
     private float _nextBind;
     private void Update()
     {
-        if (Time.unscaledTime >= _nextBind)
+        if (this == _instance && !TutorialUI.IsOpen && Time.unscaledTime >= _nextBind)
         {
             _nextBind = Time.unscaledTime + 0.5f;
             if (_battle == null) _battle = FindFirstObjectByType<BattleTurnManager>();
@@ -351,6 +360,7 @@ public class SkillVfx : MonoBehaviour
     private void OnEnemyAction(EnemyController enemy, EnemyIntent intent)
     {
         if (enemy == null || intent == null || intent.Action == null || Grid == null) return;
+        if (enemy.Room != _battle.CurrentRoom) return;
         string name = intent.Action.DisplayName ?? "";
         StartCoroutine(EnemyRoutine(enemy, intent, name));
     }
@@ -381,7 +391,7 @@ public class SkillVfx : MonoBehaviour
         Gather(me, c0, enemy.ActionDelay);
 
         float wait = Mathf.Max(0f, enemy.ActionDelay - (IsTraveling(first.K) ? 0.1f : 0f));
-        if (wait > 0f) yield return new WaitForSeconds(wait);
+        if (wait > 0f) yield return BattleTurnManager.Delay(_battle, wait);
         if (enemy == null) yield break;
 
         var path = new List<Vector3> { me };
@@ -389,7 +399,7 @@ public class SkillVfx : MonoBehaviour
         {
             Fx fx = i == 0 ? first : Resolve(parts[i].Trim());
             Play(fx, me, me, target, dir, area, path, false);
-            if (i < parts.Length - 1) yield return new WaitForSeconds(0.35f);
+            if (i < parts.Length - 1) yield return BattleTurnManager.Delay(_battle, 0.35f);
         }
     }
 

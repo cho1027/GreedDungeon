@@ -58,13 +58,15 @@ public class StagePortal : MonoBehaviour
     private void Update()
     {
         // 천천히 맥동 + 회전
-        float k = 1f + Mathf.Sin(Time.time * 3f) * 0.06f;
+        bool training = _player && _player.Training;
+        float now = training ? Time.unscaledTime : Time.time;
+        float k = 1f + Mathf.Sin(now * 3f) * 0.06f;
         transform.localScale = _baseScale * k;
-        transform.Rotate(0f, 0f, 40f * Time.deltaTime);
+        transform.Rotate(0f, 0f, 40f * (training ? Time.unscaledDeltaTime : Time.deltaTime));
         if (_sr != null)
         {
             Color c = _sr.color;
-            c.a = 0.8f + Mathf.Sin(Time.time * 4f) * 0.2f;
+            c.a = 0.8f + Mathf.Sin(now * 4f) * 0.2f;
             _sr.color = c;
         }
     }

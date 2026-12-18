@@ -108,7 +108,7 @@ public class BattleTurnManager : MonoBehaviour
     /// <summary>다음 턴 행동 자원을 줄인다 (빚진 숨)</summary>
     public void AddNextTurnCostPenalty(int amount) => _nextTurnCostPenalty += Mathf.Max(0, amount);
 
-    public int MaxCost => Mathf.Max(0, _maxCost + RelicEffects.BonusCost - _turnCostPenalty); // 보스 유물: 행동 자원 +1
+    public int MaxCost => Mathf.Max(0, _maxCost + (Training ? 0 : RelicEffects.BonusCost) - _turnCostPenalty); // 보스 유물: 행동 자원 +1
     public DungeonRoom CurrentRoom { get; private set; }
     public GridPlayer Player => _player;
     public RoomEconomy Economy { get; set; }
@@ -161,6 +161,27 @@ public class BattleTurnManager : MonoBehaviour
 
     // ───────────────────────── 연결 ─────────────────────────
 
+    // 훈련방은 본편을 일시 정지한 채 별도 플레이어와 손패로 같은 턴을 진행한다.
+    internal EnemyAction TrainingAction { get; private set; }
+    internal bool Training => TrainingAction != null;
+    internal void ConfigureTraining(GridPlayer player, HandUI hand, EnemyAction action)
+    {
+        _player = player;
+        _hand = hand;
+        TrainingAction = action;
+    }
+
+    internal void StartTraining(DungeonRoom room)
+    {
+        if (Training) OnRoomEntered(room);
+    }
+
+    internal static object Delay(BattleTurnManager battle, float duration)
+    {
+        if (battle && battle.Training) return new WaitForSecondsRealtime(duration);
+        return new WaitForSeconds(duration);
+    }
+
     private void Awake()
     {
         if (_playerHealth == null && _player != null)
@@ -186,7 +207,7 @@ public class BattleTurnManager : MonoBehaviour
             _roomController.RoomEntered += OnRoomEntered;
             _roomController.RoomExited += OnRoomExited;
         }
-        else
+        else if (!Training)
         {
             Debug.LogWarning("BattleTurnManager: Room Controller 가 연결되지 않았습니다.", this);
         }
@@ -255,6 +276,7 @@ public class BattleTurnManager : MonoBehaviour
 
     private void Start()
     {
+        if (Training) return;
         CurrentCost = _maxCost;
         RefreshUI();
     }
@@ -328,7 +350,7 @@ public class BattleTurnManager : MonoBehaviour
         CardDexterity = 0;
         CardState.Reset();
         CombatStarted?.Invoke(CurrentRoom);
-        RelicEffects.OnCombatStarted(this); // 보스 유물: 탐욕의 화신(힘), 썩은 심장(부패)
+        if (!Training) RelicEffects.OnCombatStarted(this); // 보스 유물: 탐욕의 화신(힘), 썩은 심장(부패)
         NotifyEnemiesCombatStarted();
         BeginPlayerTurn();
     }
@@ -353,7 +375,7 @@ public class BattleTurnManager : MonoBehaviour
         // 지난 플레이어 턴에 얻은 방어도는 여기서 사라진다
         if (_playerShield != null) _playerShield.TickTurn();
 
-        _freeMoveAvailable = !RelicEffects.RemovesFreeMove; // 보스 유물: 납 장화면 무료 이동 없음
+        _freeMoveAvailable = Training || !RelicEffects.RemovesFreeMove; // 보스 유물: 납 장화면 무료 이동 없음
         SetPhase(BattlePhase.PlayerTurn);
         _turnCostPenalty = _nextTurnCostPenalty;
         _nextTurnCostPenalty = 0;
@@ -544,7 +566,7 @@ public class BattleTurnManager : MonoBehaviour
         while (_player != null && _player.IsMoving) yield return null;
 
         if (_enemyTurnStartDelay > 0f)
-            yield return new WaitForSeconds(_enemyTurnStartDelay);
+            yield return Delay(this, _enemyTurnStartDelay);
 
         // 지난 적 턴에 예고해 둔 지연 공격(대지 붕괴 등) 발동
         HazardZones.Find(CurrentRoom)?.OnEnemyTurnStart(_player, _playerHealth);

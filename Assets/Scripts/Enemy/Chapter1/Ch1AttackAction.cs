@@ -66,7 +66,7 @@ public abstract class Ch1AttackAction : EnemyAction
 
     public override IEnumerator Execute(EnemyController enemy, EnemyIntent intent)
     {
-        if (enemy.ActionDelay > 0f) yield return new WaitForSeconds(enemy.ActionDelay);
+        if (enemy.ActionDelay > 0f) yield return BattleTurnManager.Delay(enemy.Manager, enemy.ActionDelay);
         enemy.Face(intent.Facing);
         _hitThisAction = false;
 
@@ -91,7 +91,7 @@ public abstract class Ch1AttackAction : EnemyAction
                 OnHit(enemy, intent, result);
             }
 
-            if (i < _hits - 1 && _hitInterval > 0f) yield return new WaitForSeconds(_hitInterval);
+            if (i < _hits - 1 && _hitInterval > 0f) yield return BattleTurnManager.Delay(enemy.Manager, _hitInterval);
         }
 
         yield return AfterAttack(enemy, intent);

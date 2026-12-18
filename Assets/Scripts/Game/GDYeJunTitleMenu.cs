@@ -92,10 +92,8 @@ namespace GreedDungeon.YeJun
         public void StartGame()
         {
             GameSfx.Play(Sfx.UiClick);
-            if (!TutorialUI.Done && !TutorialUI.SuppressAuto)
-                TutorialUI.Show(OpenPicker);
-            else
-                OpenPicker();
+            // 던전 HUD가 준비되면 TutorialUI가 처음 한 번 자동으로 열린다.
+            OpenPicker();
         }
 
         private void OpenPicker()

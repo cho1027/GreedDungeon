@@ -43,6 +43,12 @@ public class GridPlayer : MonoBehaviour
     public Vector2Int Cell { get; private set; }
     public bool IsMoving { get; private set; }
     public Camera Camera => _camera;
+    internal bool Training { get; private set; }
+    internal void ConfigureTraining(Camera camera)
+    {
+        Training = true;
+        _camera = camera;
+    }
 
     /// <summary>바라보는 방향 (상하좌우 단위 벡터). 방향키를 누르면 이동하지 못해도 그쪽으로 돈다</summary>
     public Vector2Int Facing { get; private set; } = Vector2Int.right;
@@ -261,7 +267,7 @@ public class GridPlayer : MonoBehaviour
         float t = 0f;
         while (t < _moveTime)
         {
-            t += Time.deltaTime;
+            t += Training ? Time.unscaledDeltaTime : Time.deltaTime;
             transform.position = Vector3.Lerp(from, to, Mathf.Clamp01(t / _moveTime));
             yield return null;
         }

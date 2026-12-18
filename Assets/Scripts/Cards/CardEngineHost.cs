@@ -68,7 +68,7 @@ public class CardEngineHost : MonoBehaviour, ICardWorld
             _player.gameObject.AddComponent<CardUpgradeStation>();
 
         // 전투 연출 (다크 판타지 이펙트, 배너, 비네트)
-        if (GetComponent<GameFx>() == null) gameObject.AddComponent<GameFx>().Init(_battle, this);
+        if (!_battle.Training && GetComponent<GameFx>() == null) gameObject.AddComponent<GameFx>().Init(_battle, this);
     }
 
     private void OnDestroy()

@@ -260,7 +260,7 @@ public class CardView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         float t = 0f;
         while (t < _scaleUpTime)
         {
-            t += Time.deltaTime;
+            t += _hand && _hand.Training ? Time.unscaledDeltaTime : Time.deltaTime;
             float x = Mathf.Clamp01(t / _scaleUpTime);
             float eased = 1f - (1f - x) * (1f - x); // ease-out
             _rect.localScale = Vector3.LerpUnclamped(startScale, peakScale, eased);
@@ -272,13 +272,15 @@ public class CardView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         onUsed?.Invoke();
 
         if (_holdTime > 0f)
-            yield return new WaitForSeconds(_holdTime);
+            yield return _hand && _hand.Training
+                ? (object)new WaitForSecondsRealtime(_holdTime)
+                : new WaitForSeconds(_holdTime);
 
         // 3) 사라지기
         t = 0f;
         while (t < _fadeTime)
         {
-            t += Time.deltaTime;
+            t += _hand && _hand.Training ? Time.unscaledDeltaTime : Time.deltaTime;
             _group.alpha = startAlpha * (1f - Mathf.Clamp01(t / _fadeTime));
             yield return null;
         }

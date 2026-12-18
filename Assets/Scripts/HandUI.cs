@@ -34,6 +34,20 @@ public class HandUI : MonoBehaviour
     private readonly List<CardView> _cards = new List<CardView>();
     private RectTransform _container;
 
+    internal bool Training { get; private set; }
+    internal void ConfigureTraining(HandUI source)
+    {
+        Training = true;
+        _cardPrefab = source._cardPrefab;
+        _maxCards = source._maxCards;
+        _cardSpacing = source._cardSpacing;
+        _arcHeight = source._arcHeight;
+        _maxFanAngle = source._maxFanAngle;
+        _yOffset = source._yOffset;
+        _debugKeyEnabled = false;
+        _spawnOffset = source._spawnOffset;
+    }
+
     public int Count => _cards.Count;
     /// <summary>손에 있는 카드 (시연 모드가 읽는다)</summary>
     public IReadOnlyList<CardView> Cards => _cards;
