@@ -14,7 +14,6 @@ namespace GreedDungeon.YeJun
         [Header("Optional: Set the exact gameplay scene name once the team confirms it")]
         public string gameplaySceneName = "";
         public Texture2D playerSheet;
-        private CharacterPicker _picker;
 
         [Header("Generated UI References")]
         public GameObject helpPanel;
@@ -92,20 +91,6 @@ namespace GreedDungeon.YeJun
         public void StartGame()
         {
             GameSfx.Play(Sfx.UiClick);
-            // 던전 HUD가 준비되면 TutorialUI가 처음 한 번 자동으로 열린다.
-            OpenPicker();
-        }
-
-        private void OpenPicker()
-        {
-            if (this == null) return;
-            if (_picker == null)
-                _picker = CharacterPicker.Create(playerSheet, _systemFont, StartSelected);
-            _picker.Show();
-        }
-
-        private void StartSelected()
-        {
             if (newGameConfirmPanel != null && SaveSystem.Load() != null)
             {
                 newGameConfirmPanel.SetActive(true);

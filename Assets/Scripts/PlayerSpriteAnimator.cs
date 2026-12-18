@@ -37,6 +37,64 @@ public class PlayerSpriteAnimator : MonoBehaviour
 
     private float AnimationTime => _player && _player.Training ? Time.unscaledTime : Time.time;
 
+    private const string SkinKey = "gd.wardrobe.skin";
+    public int EquippedSkin => Mathf.Clamp(PlayerPrefs.GetInt(SkinKey, 0), 0, 2);
+    private readonly Texture2D[] _sheets = new Texture2D[3];
+    private Sprite _source;
+
+    public Texture2D SkinSheet(int index)
+    {
+        if (_sheets[index]) return _sheets[index];
+        var src = _sheets[0];
+        var pixels = src.GetPixels32();
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            var c = pixels[i];
+            if (c.a == 0) continue;
+            // 방향별로 원본 도트의 색이 다르다. 눈과 피부, 외곽선은 남기고 의상만 명도별로 바꾼다.
+            int row = src.height - 1 - i / src.width;
+            bool trim = c.r > 150 && c.g > 85 && c.b * 2 < c.r;
+            bool fabric = (row <= 11 || (row >= 16 && row <= 24)) &&
+                          c.r >= 34 && c.r < 125 && c.b <= c.r + 6;
+            if (!trim && !fabric) continue;
+            int shade = trim ? (c.g >= 198 ? 2 : 1)
+                             : c.g < 42 ? 5 : c.g < 58 ? 0 : c.g < 75 ? 3 : 4;
+            int rgb = Palettes[index - 1][shade];
+            pixels[i] = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, c.a);
+        }
+        var sheet = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false);
+        sheet.filterMode = FilterMode.Point;
+        sheet.wrapMode = TextureWrapMode.Clamp;
+        sheet.SetPixels32(pixels);
+        sheet.Apply(false, false);
+        return _sheets[index] = sheet;
+    }
+
+    private static readonly int[][] Palettes =
+    {
+        new[] { 0x124558, 0x48edc4, 0xb1ffed, 0x15677a, 0x22979b, 0x102b43 },
+        new[] { 0x64183b, 0xff685a, 0xffb06f, 0x972349, 0xc74153, 0x400f2d }
+    };
+
+    public void EquipSkin(int index)
+    {
+        if (index < 0 || index >= _sheets.Length) return;
+        PlayerPrefs.SetInt(SkinKey, index);
+        PlayerPrefs.Save();
+        SetSheet(index);
+        if (_player && GameManager.HasInstance && GameManager.Instance.InLobby)
+            _player.Face(Vector2Int.down);
+        ApplyDirection();
+        _turnStart = AnimationTime;
+    }
+
+    private void SetSheet(int index)
+    {
+        if (_dirSprites != null)
+            foreach (var s in _dirSprites) if (s) Destroy(s);
+        _dirSprites = SliceDirections(_source, SkinSheet(index));
+    }
+
     private void Awake()
     {
         _player = GetComponent<GridPlayer>();
@@ -56,7 +114,12 @@ public class PlayerSpriteAnimator : MonoBehaviour
         _body.enabled = root.enabled;
         DestroyImmediate(root);
 
-        _dirSprites = SliceDirections(_body.sprite);
+        _source = _body.sprite;
+        if (_source)
+        {
+            _sheets[0] = _source.texture;
+            SetSheet(_player != null && _player.Training ? 0 : EquippedSkin);
+        }
         _lastPos = transform.position;
         if (_player != null)
         {
@@ -69,13 +132,15 @@ public class PlayerSpriteAnimator : MonoBehaviour
     private void OnDestroy()
     {
         if (_player != null) _player.FacingChanged -= OnFacingChanged;
+        if (_dirSprites != null)
+            foreach (var s in _dirSprites) if (s) Destroy(s);
+        for (int i = 1; i < _sheets.Length; i++) if (_sheets[i]) Destroy(_sheets[i]);
     }
 
     // 4방향 시트 자르기 (가로 4칸, 정사각 칸)
-    private static Sprite[] SliceDirections(Sprite source)
+    private static Sprite[] SliceDirections(Sprite source, Texture2D tex)
     {
         if (source == null) return null;
-        Texture2D tex = source.texture;
         if (tex == null || tex.width != tex.height * 4) return null;
 
         int size = tex.height;
