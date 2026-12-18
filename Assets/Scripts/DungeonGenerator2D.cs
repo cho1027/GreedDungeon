@@ -259,8 +259,7 @@ public class DungeonGenerator2D : MonoBehaviour
     {
         yield return null;
         while (ScreenFader.IsBusy) yield return null;
-        if (GameFx.Instance != null)
-            GameFx.Instance.Banner("대기실", "", new Color(0.95f, 0.78f, 0.35f), 2f);
+        ShowEntranceBanner("대기실", string.Empty);
     }
 
     /// <summary>다음 스테이지 던전을 만든다 (유물 등 런 데이터는 유지, 방 사용 기록만 초기화)</summary>
@@ -781,8 +780,13 @@ public class DungeonGenerator2D : MonoBehaviour
         StageRoomCatalog catalog = _stageCatalog != null ? _stageCatalog : StageRoomCatalog.LoadDefault();
         StageRoomCatalog.StageRooms rooms = catalog != null ? catalog.ForStage(stage) : null;
         string title = rooms != null && !string.IsNullOrEmpty(rooms.title) ? rooms.title : null;
+        ShowEntranceBanner($"제{stage}스테이지", title);
+    }
+
+    private static void ShowEntranceBanner(string title, string subtitle)
+    {
         if (GameFx.Instance != null)
-            GameFx.Instance.Banner($"제{stage}스테이지", title, new Color(0.95f, 0.78f, 0.35f, 1f), 1.8f);
+            GameFx.Instance.Banner(title, subtitle, new Color(0.95f, 0.78f, 0.35f, 1f), 1.8f);
     }
 
     // 방 프리팹의 실제 월드 크기 + 여백으로 방 간격 계산 (프리팹 Scale이 커도 안 겹침)

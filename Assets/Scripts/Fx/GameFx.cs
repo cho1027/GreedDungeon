@@ -925,7 +925,8 @@ public class GameFx : MonoBehaviour
             float t = 0f;
             while (t < open)
             {
-                t += FxDelta;
+                // 씬 로딩에 걸린 시간이 배너의 첫 프레임을 건너뛰지 않게 한다.
+                t += Mathf.Min(FxDelta, 1f / 30f);
                 float k = Mathf.Clamp01(t / open);
                 _bannerBand.localScale = new Vector3(1f, Mathf.SmoothStep(0f, 1f, k), 1f);
                 _bannerText.characterSpacing = Mathf.Lerp(60f, 8f, k);
