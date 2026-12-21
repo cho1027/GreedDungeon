@@ -112,8 +112,15 @@ public class RoomSkin : MonoBehaviour
             Vector3 a = grid.GridToWorld(new Vector2Int(-1, -1));
             Vector3 c = grid.GridToWorld(new Vector2Int(grid.Width, grid.Height));
             SpriteRenderer sr = MakeRenderer("Walls", root, (a + c) * 0.5f, _wallFrame, _wallOrder, material);
-            FitSprite(sr, (grid.Width + RoomGrid.WallThickness * 2) * grid.CellSize,
-                          (grid.Height + RoomGrid.WallThickness * 2) * grid.CellSize);
+            var frameSize = new Vector2(grid.Width, grid.Height) + Vector2.one * (RoomGrid.WallThickness * 2);
+            // 작은 방에서도 모서리와 좌우 벽은 한 칸 두께를 유지한다.
+            if (_wallFrame.border != Vector4.zero && frameSize != (Vector2)_wallFrame.bounds.size)
+            {
+                sr.drawMode = SpriteDrawMode.Sliced;
+                sr.size = frameSize;
+                sr.transform.localScale = new Vector3(grid.CellSize, grid.CellSize, 1f);
+            }
+            else FitSprite(sr, frameSize.x * grid.CellSize, frameSize.y * grid.CellSize);
         }
 
         // ── 문 ──

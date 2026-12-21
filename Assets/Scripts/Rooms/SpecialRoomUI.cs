@@ -22,7 +22,7 @@ public class SpecialRoomUI : MonoBehaviour
     private RectTransform panel;
     private string notice;
 
-    public void Initialize(SpecialRoomTrigger settings, RoomContext ctx, RoomUsageData data)
+    public void Initialize(SpecialRoomTrigger settings, RoomContext ctx, RoomUsageData data, bool openChest = false)
     {
         config = settings; context = ctx; state = data;
         RoomRunData.RunReset += CloseForNewRun;
@@ -38,6 +38,11 @@ public class SpecialRoomUI : MonoBehaviour
         panel.anchorMin = Vector2.zero; panel.anchorMax = Vector2.one;
         panel.offsetMin = panel.offsetMax = Vector2.zero;
         panel.gameObject.AddComponent<Image>().color = Color.black;
+        if (openChest && config.treasure && !state.activated)
+        {
+            OpenChest(ShowArt(config.chestClosed, config.chestOpen, false));
+            return;
+        }
         Render();
     }
 
@@ -103,27 +108,29 @@ public class SpecialRoomUI : MonoBehaviour
 
     // ───────────────────────── 보물방 (카드 3장 중 1장) ─────────────────────────
 
+    private void OpenChest(RawImage chest)
+    {
+        if (Closed || state.activated) return;
+        TreasureRoomController.Prepare(state, FindFirstObjectByType<RoomEconomy>());
+        if (config.animateChestOpening && chest != null && config.chestOpen != null)
+        {
+            GameSfx.Play(Sfx.ChestReveal);
+            foreach (Transform child in panel)
+                if (child != chest.transform) child.gameObject.SetActive(false);
+            StartCoroutine(ChestOpening.Play(chest, config.chestOpen, Render));
+            return;
+        }
+        GameSfx.Play(Sfx.ChestOpen);
+        Render();
+    }
+
     private void RenderTreasure()
     {
         if (!state.activated)
         {
             var chest = ShowArt(config.chestClosed, config.chestOpen, false);
             Text(notice ?? "상자를 열어 보상을 확인하세요.",new Vector2(0,-150),new Vector2(1600,100),28);
-            Button("상자 열기",new Vector2(0,-270),new Vector2(500,80),() =>
-            {
-                if (Closed || state.activated) return;
-                TreasureRoomController.Prepare(state, FindFirstObjectByType<RoomEconomy>());
-                if (config.animateChestOpening && chest != null && config.chestOpen != null)
-                {
-                    GameSfx.Play(Sfx.ChestReveal);
-                    foreach (Transform child in panel)
-                        if (child != chest.transform) child.gameObject.SetActive(false);
-                    StartCoroutine(ChestOpening.Play(chest, config.chestOpen, Render));
-                    return;
-                }
-                GameSfx.Play(Sfx.ChestOpen);
-                Render();
-            });
+            Button("상자 열기",new Vector2(0,-270),new Vector2(500,80),() => OpenChest(chest));
             return;
         }
 

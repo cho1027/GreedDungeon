@@ -204,21 +204,31 @@ public class DungeonGenerator2D : MonoBehaviour
         Gizmos.matrix = Matrix4x4.identity;
     }
 
+#if UNITY_EDITOR
+    // 에디터 전용 맵 재생성: E 시작방, R 보물방, T 상점방.
     private void Update()
     {
-        if (InputBlock.Active) return; // 카드 치트 검색창에 글자를 치는 중 (E 로 던전이 다시 만들어지지 않게)
-#if UNITY_EDITOR
+        if (InputBlock.Active || GameSettingsUI.IsOpen || ScreenFader.IsBusy) return;
 #if ENABLE_INPUT_SYSTEM
-        // 새 Input System 사용 시
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
-            Generate();
+        var keys = Keyboard.current;
+        if (keys == null) return;
+        bool normal = keys.eKey.wasPressedThisFrame;
+        bool treasure = keys.rKey.wasPressedThisFrame;
+        bool shop = keys.tKey.wasPressedThisFrame;
 #else
-        // 기존 Input Manager 사용 시
-        if (Input.GetKeyDown(KeyCode.E))
-            Generate();
+        bool normal = Input.GetKeyDown(KeyCode.E);
+        bool treasure = Input.GetKeyDown(KeyCode.R);
+        bool shop = Input.GetKeyDown(KeyCode.T);
 #endif
-#endif
+        if (normal) Generate();
+        else if (treasure || shop)
+        {
+            if (SaveSystem.IsLoading || (GameManager.HasInstance &&
+                (GameManager.Instance.InLobby || GameManager.Instance.IsRunOver))) return;
+            GenerateInternal(true, treasure ? RoomType.Treasure : RoomType.Shop);
+        }
     }
+#endif
 
     // ───────────────────────── 진입점 ─────────────────────────
 
@@ -268,7 +278,7 @@ public class DungeonGenerator2D : MonoBehaviour
         GenerateInternal(false);
     }
 
-    private void GenerateInternal(bool newRun)
+    private void GenerateInternal(bool newRun, RoomType? debugStart = null)
     {
         if (newRun) RoomRunData.BeginNewRun();
         else RoomRunData.BeginNewStage();
@@ -300,6 +310,20 @@ public class DungeonGenerator2D : MonoBehaviour
 
         SpawnRooms();
         DungeonRoom startAt = restore != null ? ApplyRestore(restore) : null;
+#if UNITY_EDITOR
+        // 생성된 방을 그대로 사용해 지도, 문 연결, 입장 트리거와 저장 좌표를 유지한다.
+        if (restore == null && debugStart.HasValue)
+        {
+            foreach (var room in AllRooms)
+            {
+                if (room.Data == null || room.Data.RoomType != debugStart.Value) continue;
+                startAt = room;
+                break;
+            }
+            if (startAt == null)
+                Debug.LogWarning($"[치트] {debugStart.Value} 방이 없어 시작방에 배치합니다. 특수방 설정을 확인하세요.", this);
+        }
+#endif
         Random.InitState(NewSeed()); // 지도만 같게, 전투의 난수는 매번 다르게
         PlacePlayer(startAt);
 

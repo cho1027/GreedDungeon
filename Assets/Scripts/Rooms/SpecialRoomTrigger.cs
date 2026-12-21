@@ -23,9 +23,20 @@ public class SpecialRoomTrigger : RoomTrigger
     public override IEnumerator OnRoomEnter(RoomContext ctx)
     {
         if (ctx?.Room == null || ctx.Player == null) yield break;
+        // 자동 시연은 기존 화면의 "상자 열기" 버튼을 직접 누른다.
+        if (treasure && !ShowcaseDirector.Running)
+        {
+            TreasureChest.Place(this, ctx);
+            yield break;
+        }
+        yield return ShowScreen(ctx, false);
+    }
+
+    internal IEnumerator ShowScreen(RoomContext ctx, bool openChest)
+    {
         var go = new GameObject("Special Room Screen");
         SpecialRoomUI screen = go.AddComponent<SpecialRoomUI>();
-        screen.Initialize(this, ctx, RoomRunData.Get(RoomRunData.GetRoomId(ctx.Room)));
+        screen.Initialize(this, ctx, RoomRunData.Get(RoomRunData.GetRoomId(ctx.Room)), openChest);
         try { while (screen != null && !screen.Closed) yield return null; }
         finally { if (go != null) Destroy(go); }
     }
