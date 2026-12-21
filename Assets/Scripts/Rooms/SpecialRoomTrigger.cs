@@ -23,10 +23,11 @@ public class SpecialRoomTrigger : RoomTrigger
     public override IEnumerator OnRoomEnter(RoomContext ctx)
     {
         if (ctx?.Room == null || ctx.Player == null) yield break;
-        // 자동 시연은 기존 화면의 "상자 열기" 버튼을 직접 누른다.
-        if (treasure && !ShowcaseDirector.Running)
+        // 자동 시연은 상자와 모닥불 화면의 버튼을 직접 누른다.
+        if (!ShowcaseDirector.Running)
         {
-            TreasureChest.Place(this, ctx);
+            if (treasure) TreasureChest.Place(this, ctx);
+            else RoomCampfire.Place(this, ctx);
             yield break;
         }
         yield return ShowScreen(ctx, false);

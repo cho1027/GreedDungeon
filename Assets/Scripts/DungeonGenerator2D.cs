@@ -205,7 +205,7 @@ public class DungeonGenerator2D : MonoBehaviour
     }
 
 #if UNITY_EDITOR
-    // 에디터 전용 맵 재생성: E 시작방, R 보물방, T 상점방.
+    // 에디터 전용 맵 재생성: E 시작방, R 보물방, T 상점방, Y 휴식방.
     private void Update()
     {
         if (InputBlock.Active || GameSettingsUI.IsOpen || ScreenFader.IsBusy) return;
@@ -215,17 +215,19 @@ public class DungeonGenerator2D : MonoBehaviour
         bool normal = keys.eKey.wasPressedThisFrame;
         bool treasure = keys.rKey.wasPressedThisFrame;
         bool shop = keys.tKey.wasPressedThisFrame;
+        bool rest = keys.yKey.wasPressedThisFrame;
 #else
         bool normal = Input.GetKeyDown(KeyCode.E);
         bool treasure = Input.GetKeyDown(KeyCode.R);
         bool shop = Input.GetKeyDown(KeyCode.T);
+        bool rest = Input.GetKeyDown(KeyCode.Y);
 #endif
         if (normal) Generate();
-        else if (treasure || shop)
+        else if (treasure || shop || rest)
         {
             if (SaveSystem.IsLoading || (GameManager.HasInstance &&
                 (GameManager.Instance.InLobby || GameManager.Instance.IsRunOver))) return;
-            GenerateInternal(true, treasure ? RoomType.Treasure : RoomType.Shop);
+            GenerateInternal(true, treasure ? RoomType.Treasure : shop ? RoomType.Shop : RoomType.Rest);
         }
     }
 #endif
