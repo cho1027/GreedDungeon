@@ -780,6 +780,7 @@ public class DungeonGenerator2D : MonoBehaviour
         StageRoomCatalog catalog = _stageCatalog != null ? _stageCatalog : StageRoomCatalog.LoadDefault();
         StageRoomCatalog.StageRooms rooms = catalog != null ? catalog.ForStage(stage) : null;
         string title = rooms != null && !string.IsNullOrEmpty(rooms.title) ? rooms.title : null;
+        if (stage == 1 && title == null) title = "지하묘지";
         ShowEntranceBanner($"제{stage}스테이지", title);
     }
 

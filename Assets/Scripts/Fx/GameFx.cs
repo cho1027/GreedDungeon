@@ -718,27 +718,8 @@ public class GameFx : MonoBehaviour
 
     private float FxDelta => Time.unscaledDeltaTime * _fxSpeed;
 
-    private DungeonRoom _toneRoom;
-    private readonly HashSet<GameObject> _toned = new HashSet<GameObject>();
-
-    /// <summary>방에 들어가면 장애물(벽 기둥)을 어두운 돌색으로 칠한다 (임시 아트를 분위기에 맞춤)</summary>
-    private void ToneRoom()
-    {
-        DungeonRoom room = _battle != null ? _battle.CurrentRoom : null;
-        if (room == null || room == _toneRoom) return;
-        _toneRoom = room;
-        foreach (SpawnedEntity e in room.Spawned)
-        {
-            if (e == null || e.Object == null || e.Entry == null || e.Entry.kind != RoomSpawnKind.Obstacle) continue;
-            if (!_toned.Add(e.Object)) continue;
-            foreach (SpriteRenderer sr in e.Object.GetComponentsInChildren<SpriteRenderer>())
-                sr.color = new Color(sr.color.r * 0.36f, sr.color.g * 0.33f, sr.color.b * 0.32f, sr.color.a);
-        }
-    }
-
     private void Update()
     {
-        ToneRoom();
 #if ENABLE_INPUT_SYSTEM
         var kb = UnityEngine.InputSystem.Keyboard.current;
         if (kb != null && kb.f8Key.wasPressedThisFrame) ToggleSlowMotion();

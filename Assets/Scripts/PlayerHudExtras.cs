@@ -27,6 +27,8 @@ public class PlayerHudExtras : MonoBehaviour
     private RectTransform _rect;
     private Image _back;
     private TextMeshProUGUI _status;
+    private TextMeshProUGUI _gold;
+    private GameManager _game;
     private RectTransform _relicRow;
     private Canvas _canvas;
 
@@ -79,7 +81,40 @@ public class PlayerHudExtras : MonoBehaviour
 
         var extras = go.AddComponent<PlayerHudExtras>();
         extras.Build(source, size.x);
+        extras.BuildGold(panelRect, source);
         return extras;
+    }
+
+    private void BuildGold(RectTransform panel, TMP_Text source)
+    {
+        var header = panel.Find("Title") as RectTransform;
+        var go = new GameObject("Gold", typeof(RectTransform));
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(header != null ? header : panel, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+        rect.anchoredPosition = header != null ? Vector2.zero : new Vector2(-20f, -15f);
+        rect.sizeDelta = new Vector2(240f, 36f);
+        _gold = go.AddComponent<TextMeshProUGUI>();
+        _gold.font = source.font;
+        _gold.color = new Color32(255, 204, 88, 255);
+        _gold.alignment = TextAlignmentOptions.MidlineRight;
+        _gold.textWrappingMode = TextWrappingModes.NoWrap;
+        _gold.enableAutoSizing = true;
+        _gold.fontSizeMin = 18f;
+        _gold.fontSizeMax = 26f;
+        _gold.raycastTarget = false;
+
+        _game = GameManager.Instance;
+        _game.GoldChanged += RefreshGold;
+        RefreshGold(_game.Gold);
+    }
+
+    private void RefreshGold(int gold) => _gold.text = $"{gold:N0} 골드";
+
+    private void OnDestroy()
+    {
+        if (_game != null) _game.GoldChanged -= RefreshGold;
+        if (_gold != null) Destroy(_gold.gameObject);
     }
 
     private void Build(TMP_Text source, float width)
