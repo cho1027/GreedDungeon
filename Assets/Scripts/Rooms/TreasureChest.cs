@@ -1,125 +1,31 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
-public sealed class TreasureChest : MonoBehaviour
+public sealed class TreasureChest : RoomInteraction
 {
     private SpecialRoomTrigger _settings;
-    private RoomContext _context;
     private RoomUsageData _data;
-    private SpriteRenderer _art;
-    private TextMeshProUGUI _hint;
-    private Canvas _canvas;
-    private bool _busy;
     private static Sprite _closed, _opened, _empty;
+
+    protected override string Prompt => _data.completed ? "빈 상자" : _data.activated ? "[F] 보상 보기" : "[F] 상자 열기";
+    protected override bool CanInteract => !_data.completed;
+    protected override IEnumerator Open() => _settings.ShowScreen(Context, true);
 
     public static void Place(SpecialRoomTrigger settings, RoomContext context)
     {
-        var room = context.Room;
-        var grid = room.Grid;
-        var box = room.GetComponentInChildren<TreasureChest>(true);
-        if (!box)
-        {
-            var go = new GameObject("Treasure Chest");
-            go.transform.SetParent(room.transform, false);
-            go.transform.position = grid.GridToWorld(grid.Center);
-            box = go.AddComponent<TreasureChest>();
-            box._art = go.AddComponent<SpriteRenderer>();
-            box._art.sortingOrder = 3;
-            box.BuildHint(settings.font);
-        }
+        var box = PlaceAtCenter<TreasureChest>(context, settings.font, "Treasure Chest");
         box._settings = settings;
-        box._context = context;
-        box._data = RoomRunData.Get(RoomRunData.GetRoomId(room));
+        box._data = RoomRunData.Get(RoomRunData.GetRoomId(context.Room));
         box.Refresh();
-        grid.FitToCell(box.transform, 1f);
-        grid.SetBlocked(grid.Center, true);
+        context.Room.Grid.FitToCell(box.transform, 1f);
     }
 
-    private void Refresh()
+    protected override void Refresh()
     {
         if (!_closed) _closed = Draw(false, false);
         if (!_opened) _opened = Draw(true, false);
         if (!_empty) _empty = Draw(true, true);
-        _art.sprite = _data.completed ? _empty : _data.activated ? _opened : _closed;
-        _hint.text = _data.completed ? "빈 상자" : _data.activated ? "[F] 보상 보기" : "[F] 상자 열기";
-    }
-
-    private void LateUpdate()
-    {
-        var player = _context.Player;
-        var grid = _context.Room.Grid;
-        bool ready = !_busy && player && player.CurrentRoom == grid && !player.InputLocked &&
-            !player.IsMoving && !GameSettingsUI.IsOpen && !ScreenFader.IsBusy && !InputBlock.Active;
-        if (!ready) { _canvas.enabled = false; return; }
-
-        Vector2Int delta = player.Cell - grid.Center;
-        bool near = Mathf.Abs(delta.x) + Mathf.Abs(delta.y) == 1;
-        _canvas.enabled = near && player.Camera;
-        if (!near) return;
-        if (_canvas.enabled)
-        {
-            // 북쪽에서 접근하면 캐릭터를 가리지 않도록 안내를 아래로 내린다.
-            var offset = Vector3.up * grid.WorldCellSize * (delta.y > 0 ? -.85f : .85f);
-            var pos = player.Camera.WorldToScreenPoint(transform.position + offset);
-            _hint.transform.parent.position = new Vector3(pos.x, pos.y, 0);
-        }
-        if (_data.completed) return;
-#if ENABLE_INPUT_SYSTEM
-        if (Keyboard.current == null || !Keyboard.current.fKey.wasPressedThisFrame) return;
-#else
-        if (!Input.GetKeyDown(KeyCode.F)) return;
-#endif
-        StartCoroutine(Interact());
-    }
-
-    private IEnumerator Interact()
-    {
-        _busy = true;
-        _canvas.enabled = false;
-        InputBlock.Take(this);
-        try { yield return _settings.ShowScreen(_context, true); }
-        finally
-        {
-            InputBlock.Release(this);
-            _busy = false;
-        }
-        Refresh();
-    }
-
-    private void OnDestroy()
-    {
-        InputBlock.Release(this);
-        if (_canvas) Destroy(_canvas.gameObject);
-    }
-
-    private void BuildHint(TMP_FontAsset font)
-    {
-        _canvas = new GameObject("Chest Hint", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
-        _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        _canvas.sortingOrder = 40;
-        _canvas.enabled = false;
-        var scaler = _canvas.gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = .5f;
-        var chip = new GameObject("Hint", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-        chip.rectTransform.SetParent(_canvas.transform, false);
-        chip.rectTransform.sizeDelta = new Vector2(192, 44);
-        chip.color = new Color32(24, 17, 23, 235);
-        chip.raycastTarget = false;
-        _hint = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-        _hint.rectTransform.SetParent(chip.transform, false);
-        _hint.rectTransform.sizeDelta = chip.rectTransform.sizeDelta;
-        _hint.font = font != null ? font : TMP_Settings.defaultFontAsset;
-        _hint.fontSize = 24;
-        _hint.color = new Color32(255, 217, 143, 255);
-        _hint.alignment = TextAlignmentOptions.Center;
-        _hint.raycastTarget = false;
+        Art.sprite = _data.completed ? _empty : _data.activated ? _opened : _closed;
     }
 
     // 화면용 원화의 검은 배경 없이 한 칸에 맞춘 나무 상자. 세 상태의 받침 위치는 동일하다.
