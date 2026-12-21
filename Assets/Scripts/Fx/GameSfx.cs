@@ -16,7 +16,8 @@ public enum Sfx
     // 카드 / 화면
     CardDraw, CardHover, CardPick, UiClick, UiOpen,
     // 던전 / 방
-    Door, ChestOpen, BonfireLight, Anvil, Gold, CardBurn, RelicGet, Portal, StageClear, RunClear
+    Door, ChestOpen, BonfireLight, Anvil, Gold, CardBurn, RelicGet, Portal, StageClear, RunClear,
+    ChestReveal
 }
 
 /// <summary>
@@ -70,6 +71,7 @@ public class GameSfx : MonoBehaviour
         { Sfx.UiOpen,      new Spec { PitchJitter = 0.03f, Cooldown = 0.2f } },
         { Sfx.Door,        new Spec { PitchJitter = 0.04f, Cooldown = 0.3f } },
         { Sfx.ChestOpen,   new Spec { PitchJitter = 0.03f } },
+        { Sfx.ChestReveal, new Spec { PitchJitter = 0f } },
         { Sfx.BonfireLight,new Spec { PitchJitter = 0.02f } },
         { Sfx.Anvil,       new Spec { PitchJitter = 0.02f } },
         { Sfx.Gold,        new Spec { PitchJitter = 0.04f, Cooldown = 0.15f } },

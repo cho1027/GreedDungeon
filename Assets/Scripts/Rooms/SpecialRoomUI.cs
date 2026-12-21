@@ -107,11 +107,20 @@ public class SpecialRoomUI : MonoBehaviour
     {
         if (!state.activated)
         {
-            ShowArt(config.chestClosed, config.chestOpen, false);
+            var chest = ShowArt(config.chestClosed, config.chestOpen, false);
             Text(notice ?? "상자를 열어 보상을 확인하세요.",new Vector2(0,-150),new Vector2(1600,100),28);
             Button("상자 열기",new Vector2(0,-270),new Vector2(500,80),() =>
             {
+                if (Closed || state.activated) return;
                 TreasureRoomController.Prepare(state, FindFirstObjectByType<RoomEconomy>());
+                if (config.animateChestOpening && chest != null && config.chestOpen != null)
+                {
+                    GameSfx.Play(Sfx.ChestReveal);
+                    foreach (Transform child in panel)
+                        if (child != chest.transform) child.gameObject.SetActive(false);
+                    StartCoroutine(ChestOpening.Play(chest, config.chestOpen, Render));
+                    return;
+                }
                 GameSfx.Play(Sfx.ChestOpen);
                 Render();
             });
@@ -153,9 +162,9 @@ public class SpecialRoomUI : MonoBehaviour
 
     // ───────────────────────── 그리기 도우미 ─────────────────────────
 
-    private void ShowArt(Texture2D art, Texture2D layoutArt, bool dim)
+    private RawImage ShowArt(Texture2D art, Texture2D layoutArt, bool dim)
     {
-        if (art == null) return;
+        if (art == null) return null;
         var image = Element("Room art", panel, new Vector2(0,140), new Vector2(900,506));
         var raw = image.gameObject.AddComponent<RawImage>(); raw.texture = art;
         raw.color = dim ? new Color(0.16f,0.16f,0.16f,1) : Color.white;
@@ -164,6 +173,7 @@ public class SpecialRoomUI : MonoBehaviour
         Texture2D layout = layoutArt != null ? layoutArt : art;
         float aspect = (float)layout.width / layout.height;
         image.sizeDelta = aspect >= 900f/506f ? new Vector2(900,900/aspect) : new Vector2(506*aspect,506);
+        return raw;
     }
 
     private void ShowCard(CardData card, Vector2 pos, bool dim)

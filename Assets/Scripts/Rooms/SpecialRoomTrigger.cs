@@ -11,6 +11,8 @@ public class SpecialRoomTrigger : RoomTrigger
     public Texture2D campfireUnlit;
     public Texture2D chestClosed;
     public Texture2D chestOpen;
+    [Tooltip("끄면 상자 열기 즉시 기존 보상 화면을 표시합니다.")]
+    public bool animateChestOpening = true;
     public TMP_FontAsset font;
     [Tooltip("보물방 카드 후보를 그릴 카드 프리팹 (card_preview). 비우면 글자 버튼으로 표시")]
     public CardDisplay cardPreview;
