@@ -13,8 +13,7 @@ public class SpecialRoomUI : MonoBehaviour
     private const float CardScale = 1.3f;
     private const float CardSpacing = 330f;
     private static readonly Color ButtonColor = new Color(.2f, .13f, .08f, 1);
-    private static readonly Color DoneColor = new Color(.08f, .08f, .08f, 1);
-    private static readonly Color PickedColor = new Color(.45f, .28f, .08f, 1);
+    private const float FocusScale = 1.32f;
 
     private SpecialRoomTrigger config;
     private RoomContext context;
@@ -142,29 +141,59 @@ public class SpecialRoomUI : MonoBehaviour
             return;
         }
 
+        if (state.completed)
+        {
+            if (state.pickedCardIndex >= 0 && state.pickedCardIndex < count)
+                ShowCard(state.cardOffers[state.pickedCardIndex], Vector2.zero).localScale = Vector3.one * FocusScale;
+            Text(state.result, new Vector2(0, -275), new Vector2(1600, 70), 30);
+            return;
+        }
+
+        var cards = new RectTransform[count];
         for (int i = 0; i < count; i++)
         {
             int index = i;
-            CardData card = state.cardOffers[i];
             float x = (i - (count - 1) * 0.5f) * CardSpacing;
-            bool picked = state.completed && state.pickedCardIndex == i;
-            ShowCard(card, new Vector2(x, 90), state.completed && !picked);
-
-            string label = !state.completed ? "가져가기" : picked ? "획득" : "선택하지 않음";
-            var take = Button(label, new Vector2(x, -130), new Vector2(260, 64), () =>
+            cards[i] = ShowCard(state.cardOffers[i], new Vector2(x, 90));
+            Button("가져가기", new Vector2(x, -130), new Vector2(260, 64), () =>
             {
-                TreasureRoomController.Choose(state, index);
-                Render();
+                if (Closed || !TreasureRoomController.Choose(state, index)) return;
+                StartCoroutine(FocusReward(cards, index));
             });
-            take.interactable = !state.completed;
-            if (state.completed) take.GetComponent<Image>().color = picked ? PickedColor : DoneColor;
         }
 
-        string status = state.completed ? state.result : "카드 한 장을 고르세요.";
-        Text(status,new Vector2(0,-225),new Vector2(1600,70),28);
+        Text("카드 한 장을 고르세요.", new Vector2(0, -225), new Vector2(1600, 70), 28);
+        Button("건너뛰기", new Vector2(0, -320), new Vector2(400, 70), () => { TreasureRoomController.Skip(state); Render(); });
+    }
 
-        if (!state.completed)
-            Button("건너뛰기",new Vector2(0,-320),new Vector2(400,70),() => { TreasureRoomController.Skip(state); Render(); });
+    private System.Collections.IEnumerator FocusReward(RectTransform[] cards, int index)
+    {
+        var chosen = cards[index];
+        var start = chosen.anchoredPosition;
+        // 선택과 동시에 기존 버튼을 숨기고, 나머지 카드만 한 그룹으로 페이드한다.
+        foreach (Transform child in panel)
+            if (child.GetComponent<Button>() || child.GetComponent<TextMeshProUGUI>())
+                child.gameObject.SetActive(false);
+        Text("보물방", new Vector2(0, 450), new Vector2(1300, 80), 42);
+        var others = Element("Other cards", panel, Vector2.zero, panel.rect.size);
+        var fade = others.gameObject.AddComponent<CanvasGroup>();
+        fade.blocksRaycasts = false;
+        foreach (var card in cards)
+            if (card != chosen) card.SetParent(others, false);
+        chosen.SetAsLastSibling();
+
+        const float duration = .46f;
+        for (float t = 0; t < duration; t += Time.deltaTime)
+        {
+            fade.alpha = 1f - Mathf.SmoothStep(0, 1, t / .19f);
+            chosen.anchoredPosition = Vector2.Lerp(start, Vector2.zero, Mathf.SmoothStep(0, 1, t / .34f));
+            float scale = t < .32f
+                ? Mathf.SmoothStep(1f, FocusScale + .06f, t / .32f)
+                : Mathf.SmoothStep(FocusScale + .06f, FocusScale, (t - .32f) / (duration - .32f));
+            chosen.localScale = Vector3.one * scale;
+            yield return null;
+        }
+        Render();
     }
 
     // ───────────────────────── 그리기 도우미 ─────────────────────────
@@ -183,21 +212,22 @@ public class SpecialRoomUI : MonoBehaviour
         return raw;
     }
 
-    private void ShowCard(CardData card, Vector2 pos, bool dim)
+    private RectTransform ShowCard(CardData card, Vector2 pos)
     {
-        if (card == null) return;
+        var slot = Element("Reward card", panel, pos, new Vector2(300, 300));
+        if (card == null) return slot;
         if (config.cardPreview != null)
         {
-            CardDisplay view = Instantiate(config.cardPreview, panel);
+            CardDisplay view = Instantiate(config.cardPreview, slot);
             var rect = (RectTransform)view.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
-            rect.anchoredPosition = pos;
+            rect.anchoredPosition = Vector2.zero;
             rect.localScale = Vector3.one * CardScale;
             view.Show(card);
-            if (dim) view.gameObject.AddComponent<CanvasGroup>().alpha = .35f;
-            return;
+            return slot;
         }
-        Text($"<b>{card.CardName}</b> ({card.CostLabel})\n<size=20>{card.Description}</size>", pos, new Vector2(300, 300), 26);
+        Text($"<b>{card.CardName}</b> ({card.CostLabel})\n<size=20>{card.Description}</size>", Vector2.zero, slot.sizeDelta, 26, slot);
+        return slot;
     }
 
     private RectTransform Element(string name, Transform parent, Vector2 pos, Vector2 size)
