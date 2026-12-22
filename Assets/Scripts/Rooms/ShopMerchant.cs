@@ -4,8 +4,26 @@ using UnityEngine;
 public sealed class ShopMerchant : RoomInteraction
 {
     private ShopRoomTrigger _settings;
-    private static Sprite _sprite;
-    internal static Sprite Portrait => _sprite ? _sprite : (_sprite = Draw());
+    private static readonly Sprite[] Frames = new Sprite[4];
+    internal static Sprite Portrait
+    {
+        get
+        {
+            float t = Time.time;
+            bool lowered = t % 2.4f >= 1.2f;
+            bool blink = t % 4.1f >= 3.96f;
+            int index = (lowered ? 1 : 0) + (blink ? 2 : 0);
+            if (!Frames[index]) Frames[index] = Draw(lowered, blink);
+            return Frames[index];
+        }
+    }
+
+    private void Update()
+    {
+        if (!Context.Player || Context.Player.CurrentRoom != Context.Room.Grid) return;
+        var frame = Portrait;
+        if (Art.sprite != frame) Art.sprite = frame;
+    }
 
     protected override string Prompt => "[F] 거래하기";
     protected override IEnumerator Open() => _settings.ShowScreen(Context);
@@ -19,7 +37,7 @@ public sealed class ShopMerchant : RoomInteraction
     }
 
     // 청록색 후드, 금장 망토와 상품을 올린 가판대.
-    private static Sprite Draw()
+    private static Sprite Draw(bool lowered, bool blink)
     {
         string[] rows = {
             ".............#####............",
@@ -67,7 +85,12 @@ public sealed class ShopMerchant : RoomInteraction
         for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++)
         {
-            int color = keys.IndexOf(rows[y][x]);
+            // 후드와 어깨만 한 픽셀 내려가고 손과 가판대는 고정한다.
+            int row = lowered && y < 17 ? y - 1 : y;
+            if (row < 0) continue;
+            char pixel = rows[row][x];
+            if (blink && row == 8 && pixel == 'y') pixel = '#';
+            int color = keys.IndexOf(pixel);
             if (color >= 0) pixels[(size - 1 - y) * size + x] = palette[color];
         }
         tex.SetPixels32(pixels);

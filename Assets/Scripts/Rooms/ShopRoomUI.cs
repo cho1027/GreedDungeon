@@ -25,6 +25,7 @@ public class ShopRoomUI : MonoBehaviour
     private RoomContext context;
     private RoomEconomy economy;
     private RectTransform panel;
+    private Image merchant;
     private Canvas canvas;
     private CanvasGroup group;
     private bool picking;
@@ -65,6 +66,8 @@ public class ShopRoomUI : MonoBehaviour
     // (대체 경로) 카드 고르는 창(CardChoiceUI)이 떠 있는 동안 뒤의 버튼을 막고, 닫히면 다시 그린다
     private void Update()
     {
+        var frame = ShopMerchant.Portrait;
+        if (merchant && merchant.sprite != frame) merchant.sprite = frame;
         if (picking) return;
         bool open = CardChoiceUI.IsOpen;
         if (group != null) group.interactable = group.blocksRaycasts = !open;
@@ -80,7 +83,7 @@ public class ShopRoomUI : MonoBehaviour
         var portrait = Element("Merchant", panel, Vector2.zero, new Vector2(240, 240));
         portrait.anchorMin = portrait.anchorMax = portrait.pivot = Vector2.zero;
         portrait.anchoredPosition = new Vector2(48, 32);
-        var merchant = portrait.gameObject.AddComponent<Image>();
+        merchant = portrait.gameObject.AddComponent<Image>();
         merchant.sprite = ShopMerchant.Portrait;
         merchant.raycastTarget = false;
 
