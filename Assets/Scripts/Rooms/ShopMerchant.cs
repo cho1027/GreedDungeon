@@ -5,6 +5,7 @@ public sealed class ShopMerchant : RoomInteraction
 {
     private ShopRoomTrigger _settings;
     private static Sprite _sprite;
+    internal static Sprite Portrait => _sprite ? _sprite : (_sprite = Draw());
 
     protected override string Prompt => "[F] 거래하기";
     protected override IEnumerator Open() => _settings.ShowScreen(Context);
@@ -13,8 +14,7 @@ public sealed class ShopMerchant : RoomInteraction
     {
         var merchant = PlaceAtCenter<ShopMerchant>(context, settings.font, "Shop Merchant");
         merchant._settings = settings;
-        if (!_sprite) _sprite = Draw();
-        merchant.Art.sprite = _sprite;
+        merchant.Art.sprite = Portrait;
         context.Room.Grid.FitToCell(merchant.transform, 1f);
     }
 

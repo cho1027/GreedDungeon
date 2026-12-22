@@ -77,6 +77,13 @@ public class ShopRoomUI : MonoBehaviour
         // 이전 버튼은 즉시 비활성화하여 같은 프레임의 중복 클릭을 막습니다.
         foreach (Transform child in panel) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
 
+        var portrait = Element("Merchant", panel, Vector2.zero, new Vector2(240, 240));
+        portrait.anchorMin = portrait.anchorMax = portrait.pivot = Vector2.zero;
+        portrait.anchoredPosition = new Vector2(48, 32);
+        var merchant = portrait.gameObject.AddComponent<Image>();
+        merchant.sprite = ShopMerchant.Portrait;
+        merchant.raycastTarget = false;
+
         GameManager game = GameManager.Instance;
         Text("상점", new Vector2(0, 450), new Vector2(1300, 80), 42);
         Text($"보유 골드  <color=#e8c25a>{game.Gold}</color>", new Vector2(0, 385), new Vector2(1000, 50), 30);
