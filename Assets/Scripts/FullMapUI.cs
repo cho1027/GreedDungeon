@@ -165,8 +165,11 @@ public class FullMapUI : MonoBehaviour
         foreach ((string name, Color color) in items)
         {
             RectTransform chip = Box("Legend", window, new Vector2(x - 70f, -400f), new Vector2(34f, 24f), color);
-            Label(name, window, new Vector2(x + 30f, -400f), new Vector2(170f, 30f), 22, new Color(0.88f, 0.86f, 0.92f),
-                TextAnchor.MiddleLeft);
+            var label = Label(name, chip, Vector2.zero, new Vector2(170f, 36f), 22,
+                new Color(0.88f, 0.86f, 0.92f), TextAnchor.MiddleLeft).rectTransform;
+            label.anchorMin = label.anchorMax = new Vector2(1f, 0.5f);
+            label.pivot = new Vector2(0f, 0.5f);
+            label.anchoredPosition = new Vector2(14f, 0f);
             x += 260f;
         }
     }
